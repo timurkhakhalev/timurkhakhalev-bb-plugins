@@ -24,6 +24,8 @@ The same layout applies to side chats. When a composer is narrower than 440px (a
 
 ## Chat look (from Beautiful Chat)
 
+**File link menu.** Right-clicking a file link shows Reveal in Finder right on the menu (Finder leaves the Open in submenu), and every app in Open in has its icon: the host's real app icon when it sends one, else bb's bundled artwork.
+
 Based on Beautiful Chat 0.1.2+ (upstream commit `5921e7c`). Kept: user message bubbles, code chips, compact work rows and tool chips, pixel loaders, label shimmer, streaming caret, approval cards, selection pill, merged banner stack and background-commands card, tree lines, unread marker, spatial tooltips, and the changed-files list under the latest response. Dropped, because the composer above replaces them: the prompt bar restyle (raised field, filled send button, model popover animation), the tray composer, and "minimize while generating".
 
 ## Settings
@@ -44,6 +46,7 @@ bb plugin config timur-ui set editorMaxLines 10
 | `typeToCompose` | `true` | Typing with nothing focused goes into the composer. |
 | `hideGitBar` | `true` | Hide the git changes bar above the thread composer. |
 | `loader` | `drive` | Pending-row loader: `drive`, `dots`, `orbit`, `coins`, or `bb` (BB's own). |
+| `fileOpenMenu` | `true` | File-link right-click menu: Reveal in Finder on the menu itself, app icons in Open in. |
 | `toolChips` | `surface` | Tool call rows: `surface`, `outline`, or `plain`. |
 | `shimmer`, `workRows`, `streamingCaret`, `approvalCard`, `userBubbles`, `codeChips`, `selectionPill`, `treeLines`, `mergedBanners`, `unreadMarker`, `messageActions`, `turnChanges`, `runStrip` | `true` | Beautiful Chat's on/off switches; see `src/server.ts` for what each one does. |
 
@@ -70,6 +73,7 @@ Chat look (`src/chat/`), kept close to upstream so changes can be pulled in:
 `src/server.ts` declares the settings and registers the changed-files RPC.
 
 BB's composer markup isn't a public contract. The selectors use its `data-promptbox-*` / `data-follow-up-composer-*` attributes, ids, and aria labels rather than Tailwind classes, but a BB update can still break them. Things that are easy to get wrong:
+- `file-open-menu.ts`, `file-open-menu-model.ts`: the file-link menu. bb builds it from plain items and renders it with Radix ContextMenu, no extension point, so the script reads the item elements (with bb's `onSelect`) from React's fiber of the open menu, clones a plain row for Reveal in Finder, and prepends icons in the submenu (which mounts inside the menu, not in `<body>`). Icons come from the open-target list in a context the link reads, or bb's hashed `/assets/<app>-<hash>.png` found in its loaded JS chunks.
 
 - On blur, BB removes `data-follow-up-composer-expanded` and sets `data-promptbox-collapsed` while the full composer is still shown. Only `data-promptbox-compact` marks the one-line pill.
 - `:has()` can't be nested, so selectors built from `FOOTER`/`ENV` can't go inside another `:has()`.

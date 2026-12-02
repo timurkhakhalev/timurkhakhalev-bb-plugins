@@ -133,6 +133,12 @@ export default async function plugin(bb: BbPluginApi) {
       description: "Under the latest response, the files its turn edited with line counts: three at first, the rest on expand. Click one to open it.",
       default: true,
     },
+    fileOpenMenu: {
+      type: "boolean",
+      label: "File link menu",
+      description: "In the right-click menu of a file link, Reveal in Finder sits on the menu itself instead of under Open in, and every app in Open in shows its icon.",
+      default: true,
+    },
     runStrip: {
       type: "boolean",
       label: "Run strip under the thread header",

@@ -16,6 +16,7 @@ import { rootAttributes } from "./chat/settings";
 import { mountSpatialTooltips } from "./chat/spatial-tooltip";
 import { mountPhaseSync } from "./chat/phase-sync";
 import { mountPerfMarkers } from "./chat/perf-markers";
+import { mountFileOpenMenu } from "./chat/file-open-menu";
 import { ChangedFiles } from "./chat/changed-files";
 import { RunStrip } from "./chat/run-strip";
 import { TypeToCompose } from "./composer/type-to-compose";
@@ -67,6 +68,10 @@ function SettingsBridge() {
   useEffect(() => (tooltips ? mountSpatialTooltips() : undefined), [tooltips]);
 
   return null;
+  // File-link menu: Reveal in Finder on top, app icons in "Open in".
+  const fileMenu = !isLoading && values.fileOpenMenu !== false;
+  useEffect(() => (fileMenu ? mountFileOpenMenu() : undefined), [fileMenu]);
+
 }
 
 function clampLines(value: unknown): number {
