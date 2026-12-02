@@ -105,11 +105,7 @@ export default definePluginApp((app) => {
   app.slots.experimental_appOverlay({ id: "thread-switcher", component: ThreadSwitcher });
   THREAD_SWITCHER_COMMANDS.forEach((command) => app.commands.register(command));
   app.slots.experimental_threadHeaderRow({ id: "run-strip", order: 0, component: RunStrip });
-  app.composer.customize({
-    id: "type-to-compose",
-    scopes: ["thread", "new-thread"],
-    banners: [{ id: "type-to-compose", chrome: "bare", component: TypeToCompose }],
-  });
+  app.slots.experimental_appOverlay({ id: "type-to-compose", component: TypeToCompose });
   app.composer.customize({
     id: "turn-changes",
     scopes: ["thread"],

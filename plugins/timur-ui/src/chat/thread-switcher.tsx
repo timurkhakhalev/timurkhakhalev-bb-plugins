@@ -3,6 +3,7 @@
 // tap goes back to the previous thread. Started from the palette (no modifier held)
 // it stays open: arrows move, Enter opens, Esc closes. Delete/Backspace or a row's ×
 // drops that thread from the list (the open thread stays).
+// A footer shows the keys, with the commands' current bindings from bb.
 //
 // The keys are bb commands (`app.commands.register`), so users rebind them in bb's
 // keyboard settings. The list lives in localStorage (per device), is capped, and
@@ -11,10 +12,11 @@
 // Each row: provider icon, title, project icon + name, model · reasoning level.
 // Models come from `threads.defaultExecutionOptions` (the thread's next-turn model)
 // and are named through `providers.models`; both are fetched when the list opens.
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type MouseEvent, type ReactNode } from "react";
 import {
   experimental_ProviderIcon as ProviderIcon,
   experimental_ThreadStatusGlyph as ThreadStatusGlyph,
+  experimental_useCommandShortcut as useCommandShortcut,
   experimental_useProviders as useProviders,
   experimental_useSidebarThreads as useSidebarThreads,
   useBbContext,
@@ -45,6 +47,8 @@ const SHOW_DELAY_MS = 120;
 const EXIT_MS = 160;
 /** How long a keydown counts as the one that ran the command. */
 const KEY_WINDOW_MS = 30;
+const NEXT_COMMAND = "thread-switcher-next";
+const BACK_COMMAND = "thread-switcher-back";
 /** Model labels older than this are refetched when the list opens. */
 const MODEL_TTL_MS = 60_000;
 /** bb's sidebar plugin serves the project icons its own rows draw. */
@@ -109,14 +113,14 @@ function subscribe(listener: () => void) {
 
 export const THREAD_SWITCHER_COMMANDS: PluginCommandRegistration[] = [
   {
-    id: "thread-switcher-next",
+    id: NEXT_COMMAND,
     title: "Switch to previous thread (recent list)",
     defaultShortcut: { key: "Tab", control: true },
     isAvailable: () => enabled,
     run: () => step(1),
   },
   {
-    id: "thread-switcher-back",
+    id: BACK_COMMAND,
     title: "Switch thread, backwards through the recent list",
     defaultShortcut: { key: "Tab", control: true, shift: true },
     isAvailable: () => enabled,
@@ -323,6 +327,8 @@ function Switcher({ size, maxAgeHours }: { size: number; maxAgeHours: number }) 
       window.removeEventListener("keydown", onKeyDown, true);
       window.removeEventListener("blur", onBlur);
     };
+    // `forget` only reads state these deps already cover.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [current, entries.length, selectedId, threadId, navigate]);
 
   // Shown → "open"; hidden → "closing" for the exit animation → unmounted.
@@ -345,7 +351,8 @@ function Switcher({ size, maxAgeHours }: { size: number; maxAgeHours: number }) 
       onMouseDown={() => setSession(null)}
       onContextMenu={(event) => event.preventDefault()}
     >
-      <div className="tui-switcher" role="listbox" aria-label="Recent threads" onMouseDown={(event) => event.stopPropagation()}>
+      <div className="tui-switcher" onMouseDown={(event) => event.stopPropagation()}>
+        <div className="tui-switcher-list" role="listbox" aria-label="Recent threads">
         {entries.map((thread, index) => {
           const project = projects.get(thread.projectId);
           return (
@@ -368,6 +375,8 @@ function Switcher({ size, maxAgeHours }: { size: number; maxAgeHours: number }) 
             />
           );
         })}
+        </div>
+        <Hints sticky={live?.held === null} />
       </div>
     </div>
   );
@@ -417,27 +426,53 @@ function Row(props: {
       <span className="tui-switcher-glyph">
         <ThreadStatusGlyph indicator={thread.indicator} size="compact" />
       </span>
-      {isCurrent ? null : (
-        <button
-          type="button"
-          className="tui-switcher-remove"
-          aria-label="Remove from recent threads"
-          title="Remove from list (Delete)"
-          onClick={(event) => {
-            event.stopPropagation();
-            props.onRemove();
-          }}
-          onContextMenu={(event) => {
-            event.preventDefault();
-            event.stopPropagation();
-            props.onRemove();
-          }}
-        >
-          <svg viewBox="0 0 16 16" aria-hidden>
+      <span className="tui-switcher-actions">
+        {isCurrent ? null : (
+          <ActionButton label="Remove from recent threads" title="Remove from list (Delete)" onPress={props.onRemove}>
             <path d="M4 4l8 8M12 4l-8 8" />
-          </svg>
-        </button>
-      )}
+          </ActionButton>
+        )}
+      </span>
+    </div>
+  );
+}
+
+function ActionButton(props: { label: string; title: string; onPress(): void; children: ReactNode }) {
+  const press = (event: MouseEvent) => {
+    event.preventDefault();
+    event.stopPropagation();
+    props.onPress();
+  };
+  return (
+    // Ctrl+click arrives as a right click on macOS while Ctrl is held: treat both as a press.
+    <button type="button" className="tui-switcher-action" aria-label={props.label} title={props.title} onClick={press} onContextMenu={press}>
+      <svg viewBox="0 0 16 16" aria-hidden>
+        {props.children}
+      </svg>
+    </button>
+  );
+}
+
+/** Footer: the keys that work right now. `sticky`: opened from the palette, so Enter opens. */
+function Hints({ sticky }: { sticky: boolean }) {
+  const next = useCommandShortcut(NEXT_COMMAND);
+  const back = useCommandShortcut(BACK_COMMAND);
+  // Labels come from bb, so a rebound command shows its new keys; unbound ones show none.
+  const hints: Array<[string, string | null]> = [
+    ["next", next?.label ?? null],
+    ["back", back?.label ?? null],
+    [sticky ? "open" : "release to open", sticky ? "↩" : null],
+    ["remove", "⌫"],
+    ["close", "Esc"],
+  ];
+  return (
+    <div className="tui-switcher-hints" aria-hidden>
+      {hints.map(([text, keys]) => (
+        <span key={text} className="tui-switcher-hint">
+          {keys ? <kbd className="tui-switcher-key">{keys}</kbd> : null}
+          {text}
+        </span>
+      ))}
     </div>
   );
 }
