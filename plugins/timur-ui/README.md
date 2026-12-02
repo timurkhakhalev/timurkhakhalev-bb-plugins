@@ -26,7 +26,7 @@ The same layout applies to side chats. When a composer is narrower than 440px (a
 
 **File link menu.** Right-clicking a file link shows Reveal in Finder right on the menu (Finder leaves the Open in submenu), and every app in Open in has its icon: the host's real app icon when it sends one, else bb's bundled artwork.
 
-**Thread switcher.** Ctrl+Tab walks the threads you opened recently, like ⌘Tab walks apps: hold Ctrl and tap Tab (Shift+Tab goes back), release to open; a quick tap returns to the previous thread. From the command palette it stays open: arrows, Enter, Esc. The list sits in the middle of the window over a dimmed, blurred backdrop and fades/scales in and out; each row shows the agent provider icon, the title, the project icon and name, and the model with its reasoning level. Both keys are bb commands, rebindable in Settings → Keyboard. The list is per device (localStorage), capped at `threadSwitcherSize`, and drops archived or deleted threads and ones not opened for `threadSwitcherMaxAgeDays`.
+**Thread switcher.** Ctrl+Tab walks the threads you opened recently, like ⌘Tab walks apps: hold Ctrl and tap Tab (Shift+Tab goes back), release to open; a quick tap returns to the previous thread. From the command palette it stays open: arrows, Enter, Esc. The list sits in the middle of the window over a dimmed, blurred backdrop and fades/scales in and out; each row shows the agent provider icon, the title, the project icon and name, and the model with its reasoning level. Both keys are bb commands, rebindable in Settings → Keyboard. The list is per device (localStorage), capped at `threadSwitcherSize`, and drops archived or deleted threads and ones not opened for `threadSwitcherMaxAgeHours`. Remove a thread by hand with the × on its row, or Delete/Backspace on the selected row.
 
 Based on Beautiful Chat 0.1.2+ (upstream commit `5921e7c`). Kept: user message bubbles, code chips, compact work rows and tool chips, pixel loaders, label shimmer, streaming caret, approval cards, selection pill, merged banner stack and background-commands card, tree lines, unread marker, spatial tooltips, and the changed-files list under the latest response. Dropped, because the composer above replaces them: the prompt bar restyle (raised field, filled send button, model popover animation), the tray composer, and "minimize while generating".
 
@@ -49,7 +49,7 @@ bb plugin config timur-ui set editorMaxLines 10
 | `fileOpenMenu` | `true` | File-link right-click menu: Reveal in Finder on the menu itself, app icons in Open in. |
 | `threadSwitcher` | `true` | Ctrl+Tab recent-thread switcher. |
 | `threadSwitcherSize` | `12` | Threads the switcher remembers (2–50). |
-| `threadSwitcherMaxAgeDays` | `7` | Forget threads not opened for this many days; `0` = only the size cap. |
+| `threadSwitcherMaxAgeHours` | `3` | Forget threads not opened for this many hours; `0` = only the size cap. |
 | `hideGitBar` | `true` | Hide the git changes bar above the thread composer. |
 | `loader` | `drive` | Pending-row loader: `drive`, `dots`, `orbit`, `coins`, or `bb` (BB's own). |
 | `toolChips` | `surface` | Tool call rows: `surface`, `outline`, or `plain`. |

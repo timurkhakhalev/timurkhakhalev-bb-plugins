@@ -45,7 +45,7 @@ Chat look (from Beautiful Chat):
 | `fileOpenMenu` | boolean | `true` | File-link right-click menu: Reveal in Finder on the menu itself instead of under Open in; app icons in Open in. |
 | `threadSwitcher` | boolean | `true` | Ctrl+Tab / Ctrl+Shift+Tab (bb commands, rebindable in Settings → Keyboard; a default that conflicts with another binding stays unbound) walk recently opened threads: hold the modifier, tap Tab, release to open. |
 | `threadSwitcherSize` | number | `12` | Threads the switcher remembers, 2–50. |
-| `threadSwitcherMaxAgeDays` | number | `7` | Drop threads not opened for this many days; `0` = size cap only. Archived/deleted threads always drop. |
+| `threadSwitcherMaxAgeHours` | number | `3` | Drop threads not opened for this many hours (fractions allowed); `0` = size cap only. Archived/deleted threads always drop; × or Delete/Backspace in the open list removes one by hand. |
 | `runStrip` | boolean | `true` | Row under the thread header: to-do segments with the current item (click for the list), context meter from 70% full with cost, chip when the model fell back. Hidden when there is nothing to show. Needs bb 0.50+. |
 
 Constraints:

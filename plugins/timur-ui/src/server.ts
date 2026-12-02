@@ -151,11 +151,11 @@ export default async function plugin(bb: BbPluginApi) {
       description: "How many recent threads the switcher remembers (2–50).",
       default: 12,
     },
-    threadSwitcherMaxAgeDays: {
+    threadSwitcherMaxAgeHours: {
       type: "number",
-      label: "Thread switcher memory (days)",
-      description: "Forget a thread not opened for this many days; 0 keeps it until newer ones push it out. Archived and deleted threads always drop out.",
-      default: 7,
+      label: "Thread switcher memory (hours)",
+      description: "Forget a thread not opened for this many hours; 0 keeps it until newer ones push it out. Archived and deleted threads always drop out. Remove one by hand with its × or Delete in the open list.",
+      default: 3,
     },
     runStrip: {
       type: "boolean",

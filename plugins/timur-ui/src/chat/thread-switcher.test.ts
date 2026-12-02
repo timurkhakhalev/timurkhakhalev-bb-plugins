@@ -1,9 +1,9 @@
 // node --experimental-strip-types --test thread-switcher.test.ts
 import assert from "node:assert/strict";
 import test from "node:test";
-import { clampMaxAgeDays, clampSize, monogramColor, monogramLetter, parseVisits, pruneVisits, recordVisit, stepIndex } from "./thread-switcher-model.ts";
+import { clampMaxAgeHours, clampSize, monogramColor, monogramLetter, parseVisits, pruneVisits, recordVisit, removeVisit, stepIndex } from "./thread-switcher-model.ts";
 
-const DAY = 24 * 60 * 60 * 1000;
+const HOUR = 60 * 60 * 1000;
 
 test("parse: junk and duplicates dropped", () => {
   assert.deepEqual(parseVisits(null), []);
@@ -19,19 +19,20 @@ test("record: moves to front, cut to size", () => {
   const visits = [{ id: "a", at: 1 }, { id: "b", at: 2 }, { id: "c", at: 3 }];
   assert.deepEqual(recordVisit(visits, "c", 9, 3), [{ id: "c", at: 9 }, { id: "a", at: 1 }, { id: "b", at: 2 }]);
   assert.deepEqual(recordVisit(visits, "d", 9, 2), [{ id: "d", at: 9 }, { id: "a", at: 1 }]);
+  assert.deepEqual(removeVisit(visits, "b").map((v) => v.id), ["a", "c"]);
 });
 
 test("prune: age, gone threads, open thread kept", () => {
-  const now = 10 * DAY;
-  const visits = [{ id: "open", at: 0 }, { id: "fresh", at: now - DAY }, { id: "old", at: now - 8 * DAY }, { id: "gone", at: now }];
+  const now = 100 * HOUR;
+  const visits = [{ id: "open", at: 0 }, { id: "fresh", at: now - 2 * HOUR }, { id: "old", at: now - 4 * HOUR }, { id: "gone", at: now }];
   const alive = new Set(["fresh", "old"]);
   assert.deepEqual(
-    pruneVisits(visits, { now, maxAgeDays: 7, size: 10, alive, keep: "open" }).map((v) => v.id),
+    pruneVisits(visits, { now, maxAgeHours: 3, size: 10, alive, keep: "open" }).map((v) => v.id),
     ["open", "fresh"],
   );
   // age limit off, liveness unknown
   assert.deepEqual(
-    pruneVisits(visits, { now, maxAgeDays: 0, size: 3, alive: null, keep: null }).map((v) => v.id),
+    pruneVisits(visits, { now, maxAgeHours: 0, size: 3, alive: null, keep: null }).map((v) => v.id),
     ["open", "fresh", "old"],
   );
 });
@@ -51,8 +52,9 @@ test("clamps and wrap-around", () => {
   assert.equal(clampSize(undefined), 12);
   assert.equal(clampSize(1), 2);
   assert.equal(clampSize(500), 50);
-  assert.equal(clampMaxAgeDays(-1), 0);
-  assert.equal(clampMaxAgeDays("7"), 7);
+  assert.equal(clampMaxAgeHours(-1), 0);
+  assert.equal(clampMaxAgeHours("7"), 3);
+  assert.equal(clampMaxAgeHours(0.5), 0.5);
   assert.equal(stepIndex(0, -1, 4), 3);
   assert.equal(stepIndex(3, 1, 4), 0);
   assert.equal(stepIndex(0, 1, 0), 0);

@@ -4,18 +4,18 @@
 export type Visit = { id: string; at: number };
 
 export const DEFAULT_SIZE = 12;
-export const DEFAULT_MAX_AGE_DAYS = 7;
-const DAY_MS = 24 * 60 * 60 * 1000;
+export const DEFAULT_MAX_AGE_HOURS = 3;
+const HOUR_MS = 60 * 60 * 1000;
 
 export function clampSize(value: unknown): number {
   const n = typeof value === "number" && Number.isFinite(value) ? Math.round(value) : DEFAULT_SIZE;
   return Math.min(Math.max(n, 2), 50);
 }
 
-/** Days a thread stays in the list after its last visit; 0 keeps it until it falls off the end. */
-export function clampMaxAgeDays(value: unknown): number {
-  const n = typeof value === "number" && Number.isFinite(value) ? value : DEFAULT_MAX_AGE_DAYS;
-  return Math.min(Math.max(n, 0), 365);
+/** Hours a thread stays in the list after its last visit; 0 keeps it until it falls off the end. */
+export function clampMaxAgeHours(value: unknown): number {
+  const n = typeof value === "number" && Number.isFinite(value) ? value : DEFAULT_MAX_AGE_HOURS;
+  return Math.min(Math.max(n, 0), 24 * 365);
 }
 
 export function parseVisits(raw: string | null): Visit[] {
@@ -44,16 +44,20 @@ export function recordVisit(visits: readonly Visit[], id: string, now: number, s
   return [{ id, at: now }, ...visits.filter((visit) => visit.id !== id)].slice(0, size);
 }
 
+export function removeVisit(visits: readonly Visit[], id: string): Visit[] {
+  return visits.filter((visit) => visit.id !== id);
+}
+
 /**
- * Drops visits older than `maxAgeDays` (0 = no limit) and, when `alive` is known,
+ * Drops visits older than `maxAgeHours` (0 = no limit) and, when `alive` is known,
  * threads that are gone (archived or deleted). `keep` (the open thread) always stays.
  */
 export function pruneVisits(
   visits: readonly Visit[],
-  options: { now: number; maxAgeDays: number; size: number; alive: ReadonlySet<string> | null; keep: string | null },
+  options: { now: number; maxAgeHours: number; size: number; alive: ReadonlySet<string> | null; keep: string | null },
 ): Visit[] {
-  const { now, maxAgeDays, size, alive, keep } = options;
-  const oldest = maxAgeDays > 0 ? now - maxAgeDays * DAY_MS : -Infinity;
+  const { now, maxAgeHours, size, alive, keep } = options;
+  const oldest = maxAgeHours > 0 ? now - maxAgeHours * HOUR_MS : -Infinity;
   return visits
     .filter((visit) => visit.id === keep || ((alive === null || alive.has(visit.id)) && visit.at >= oldest))
     .slice(0, size);

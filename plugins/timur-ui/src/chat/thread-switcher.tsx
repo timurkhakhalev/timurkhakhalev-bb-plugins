@@ -1,11 +1,12 @@
 // Thread switcher: Ctrl+Tab / Ctrl+Shift+Tab walk the recently opened threads like
 // ⌘Tab walks apps. Hold the modifier and tap Tab to move, release to open; a quick
 // tap goes back to the previous thread. Started from the palette (no modifier held)
-// it stays open: arrows move, Enter opens, Esc closes.
+// it stays open: arrows move, Enter opens, Esc closes. Delete/Backspace or a row's ×
+// drops that thread from the list (the open thread stays).
 //
 // The keys are bb commands (`app.commands.register`), so users rebind them in bb's
 // keyboard settings. The list lives in localStorage (per device), is capped, and
-// drops threads that were archived, deleted, or not opened for `maxAgeDays`.
+// drops threads that were archived, deleted, or not opened for `maxAgeHours`.
 //
 // Each row: provider icon, title, project icon + name, model · reasoning level.
 // Models come from `threads.defaultExecutionOptions` (the thread's next-turn model)
@@ -24,13 +25,14 @@ import {
   type PluginSidebarThread,
 } from "@get-bb/plugin-sdk/app";
 import {
-  clampMaxAgeDays,
+  clampMaxAgeHours,
   clampSize,
   monogramColor,
   monogramLetter,
   parseVisits,
   pruneVisits,
   recordVisit,
+  removeVisit,
   sameVisits,
   stepIndex,
   type Visit,
@@ -222,10 +224,10 @@ export function ThreadSwitcher() {
       enabled = false;
     };
   }, [on]);
-  return on ? <Switcher size={clampSize(values.threadSwitcherSize)} maxAgeDays={clampMaxAgeDays(values.threadSwitcherMaxAgeDays)} /> : null;
+  return on ? <Switcher size={clampSize(values.threadSwitcherSize)} maxAgeHours={clampMaxAgeHours(values.threadSwitcherMaxAgeHours)} /> : null;
 }
 
-function Switcher({ size, maxAgeDays }: { size: number; maxAgeDays: number }) {
+function Switcher({ size, maxAgeHours }: { size: number; maxAgeHours: number }) {
   const { threadId } = useBbContext();
   const navigate = useBbNavigate();
   const sidebar = useSidebarThreads();
@@ -262,10 +264,10 @@ function Switcher({ size, maxAgeDays }: { size: number; maxAgeDays: number }) {
     const now = Date.now();
     let next = loadVisits();
     if (threadId) next = recordVisit(next, threadId, now, size);
-    next = pruneVisits(next, { now, maxAgeDays, size, alive: ready ? new Set(byId.keys()) : null, keep: threadId });
+    next = pruneVisits(next, { now, maxAgeHours, size, alive: ready ? new Set(byId.keys()) : null, keep: threadId });
     setVisits((previous) => (sameVisits(previous, next) ? previous : next));
     if (!sameVisits(loadVisits(), next)) saveVisits(next);
-  }, [threadId, size, maxAgeDays, ready, byId]);
+  }, [threadId, size, maxAgeHours, ready, byId]);
 
   const entries = useMemo(() => visits.flatMap((visit) => byId.get(visit.id) ?? []), [visits, byId]);
   // While closing, keep the last selection so the exit frame doesn't jump.
@@ -273,6 +275,14 @@ function Switcher({ size, maxAgeDays }: { size: number; maxAgeDays: number }) {
   if (current) lastSelected.current = selected;
   const selectedId = entries[selected]?.id ?? null;
   const modelLabel = useModelLabels(entries, providers, current !== null);
+
+  /** Drop a thread from the list by hand; the open thread is re-recorded anyway, so it stays. */
+  const forget = (id: string | null) => {
+    if (!id || id === threadId) return;
+    const next = removeVisit(loadVisits(), id);
+    saveVisits(next);
+    setVisits(next);
+  };
 
   useEffect(() => {
     if (!current) {
@@ -299,6 +309,7 @@ function Switcher({ size, maxAgeDays }: { size: number; maxAgeDays: number }) {
       const move = event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : 0;
       if (event.key === "Escape") setSession(null);
       else if (event.key === "Enter") open(selectedId);
+      else if (event.key === "Delete" || event.key === "Backspace") forget(selectedId);
       else if (move) setSession({ ...current, steps: current.steps + move });
       else return;
       event.preventDefault();
@@ -328,7 +339,12 @@ function Switcher({ size, maxAgeDays }: { size: number; maxAgeDays: number }) {
   if (!phase || entries.length === 0) return null;
   const live = phase === "open" ? current : null;
   return (
-    <div className="tui-switcher-backdrop" data-state={phase} onMouseDown={() => setSession(null)}>
+    <div
+      className="tui-switcher-backdrop"
+      data-state={phase}
+      onMouseDown={() => setSession(null)}
+      onContextMenu={(event) => event.preventDefault()}
+    >
       <div className="tui-switcher" role="listbox" aria-label="Recent threads" onMouseDown={(event) => event.stopPropagation()}>
         {entries.map((thread, index) => {
           const project = projects.get(thread.projectId);
@@ -348,6 +364,7 @@ function Switcher({ size, maxAgeDays }: { size: number; maxAgeDays: number }) {
                 setSession(null);
                 if (thread.id !== threadId) navigate.toThread(thread.id);
               }}
+              onRemove={() => forget(thread.id)}
             />
           );
         })}
@@ -365,16 +382,23 @@ function Row(props: {
   provider: Provider | undefined;
   onHover(): void;
   onOpen(): void;
+  onRemove(): void;
 }) {
   const { thread, selected, isCurrent, projectName, model, provider } = props;
   return (
-    <button
-      type="button"
+    // A div, not a button: the row holds the × button.
+    <div
       role="option"
       aria-selected={selected}
       className="tui-switcher-row"
       onMouseMove={props.onHover}
       onClick={props.onOpen}
+      onContextMenu={(event) => {
+        // macOS turns Ctrl+click into a right click, and Ctrl is held while the
+        // switcher is open: treat it as a click instead of bb's context menu.
+        event.preventDefault();
+        props.onOpen();
+      }}
     >
       <span className="tui-switcher-lead" title={projectName}>
         <ProjectIcon projectId={thread.projectId} name={projectName} />
@@ -393,7 +417,28 @@ function Row(props: {
       <span className="tui-switcher-glyph">
         <ThreadStatusGlyph indicator={thread.indicator} size="compact" />
       </span>
-    </button>
+      {isCurrent ? null : (
+        <button
+          type="button"
+          className="tui-switcher-remove"
+          aria-label="Remove from recent threads"
+          title="Remove from list (Delete)"
+          onClick={(event) => {
+            event.stopPropagation();
+            props.onRemove();
+          }}
+          onContextMenu={(event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            props.onRemove();
+          }}
+        >
+          <svg viewBox="0 0 16 16" aria-hidden>
+            <path d="M4 4l8 8M12 4l-8 8" />
+          </svg>
+        </button>
+      )}
+    </div>
   );
 }
 
