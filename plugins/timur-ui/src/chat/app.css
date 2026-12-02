@@ -864,3 +864,151 @@
     animation: none;
   }
 }
+
+/* Thread switcher (thread-switcher.tsx): Ctrl+Tab list of recently opened threads,
+   centred in the window over a dimmed, blurred backdrop. Enter: backdrop fades in,
+   panel scales up from 96%; exit (data-state="closing", EXIT_MS in the .tsx) runs
+   both in reverse. Not tied to data-bui-off: it has its own setting. */
+@keyframes tui-switcher-backdrop-in { from { opacity: 0; } }
+@keyframes tui-switcher-backdrop-out { to { opacity: 0; } }
+@keyframes tui-switcher-in { from { opacity: 0; transform: translateY(6px) scale(0.96); } }
+@keyframes tui-switcher-out { to { opacity: 0; transform: scale(0.97); } }
+.tui-switcher-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: color-mix(in oklch, black 32%, transparent);
+  -webkit-backdrop-filter: blur(6px) saturate(120%);
+  backdrop-filter: blur(6px) saturate(120%);
+  animation: tui-switcher-backdrop-in 180ms var(--bui-ease-out);
+}
+.tui-switcher-backdrop[data-state="closing"] {
+  pointer-events: none;
+  animation: tui-switcher-backdrop-out 160ms ease-in forwards;
+}
+.tui-switcher {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: min(560px, 100%);
+  max-height: min(70vh, 640px);
+  overflow-y: auto;
+  padding: 6px;
+  border-radius: var(--bui-radius-window);
+  background: var(--canvas);
+  box-shadow: 0 0 0 1px var(--bui-line), 0 24px 64px color-mix(in oklch, black 35%, transparent);
+  animation: tui-switcher-in 220ms var(--bui-ease-out);
+}
+.tui-switcher-backdrop[data-state="closing"] .tui-switcher {
+  animation: tui-switcher-out 160ms ease-in forwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tui-switcher-backdrop,
+  .tui-switcher,
+  .tui-switcher-backdrop[data-state="closing"],
+  .tui-switcher-backdrop[data-state="closing"] .tui-switcher {
+    animation-duration: 1ms;
+  }
+}
+.tui-switcher-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 6px 12px;
+  border-radius: var(--bui-radius-card);
+  color: var(--bui-ink-2);
+  text-align: start;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+.tui-switcher-row[aria-selected="true"] {
+  background: var(--bui-hover);
+  color: var(--bui-ink);
+}
+.tui-switcher-lead {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border-radius: var(--bui-radius-control);
+  background: var(--bui-surface);
+  box-shadow: 0 0 0 1px var(--bui-line);
+}
+.tui-switcher-text {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+.tui-switcher-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13.5px;
+  line-height: 18px;
+}
+.tui-switcher-row[aria-selected="true"] .tui-switcher-title {
+  font-weight: 500;
+}
+.tui-switcher-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--bui-ink-3);
+  font-size: 11.5px;
+  line-height: 16px;
+}
+.tui-switcher-project-icon {
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  object-fit: contain;
+}
+.tui-switcher-project-letter {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  line-height: 1;
+  font-weight: 600;
+}
+.tui-switcher-project {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tui-switcher-provider {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.tui-switcher-provider::before {
+  content: "·";
+  margin-inline-end: 2px;
+}
+.tui-switcher-badge {
+  flex-shrink: 0;
+  padding: 1px 6px;
+  border-radius: var(--bui-radius-chip);
+  box-shadow: 0 0 0 1px var(--bui-line);
+  color: var(--bui-ink-3);
+  font-size: 11px;
+  line-height: 16px;
+}
+.tui-switcher-glyph {
+  display: inline-flex;
+  justify-content: center;
+  width: 14px;
+  flex-shrink: 0;
+}

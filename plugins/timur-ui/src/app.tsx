@@ -19,6 +19,7 @@ import { mountPerfMarkers } from "./chat/perf-markers";
 import { mountFileOpenMenu } from "./chat/file-open-menu";
 import { ChangedFiles } from "./chat/changed-files";
 import { RunStrip } from "./chat/run-strip";
+import { ThreadSwitcher, THREAD_SWITCHER_COMMANDS } from "./chat/thread-switcher";
 import { TypeToCompose } from "./composer/type-to-compose";
 
 const ATTR_FOOTER_BELOW = "data-cc-footer-below";
@@ -67,11 +68,11 @@ function SettingsBridge() {
   const tooltips = !off.includes("actions");
   useEffect(() => (tooltips ? mountSpatialTooltips() : undefined), [tooltips]);
 
-  return null;
   // File-link menu: Reveal in Finder on top, app icons in "Open in".
   const fileMenu = !isLoading && values.fileOpenMenu !== false;
   useEffect(() => (fileMenu ? mountFileOpenMenu() : undefined), [fileMenu]);
 
+  return null;
 }
 
 function clampLines(value: unknown): number {
@@ -101,6 +102,8 @@ export default definePluginApp((app) => {
     },
   });
   app.slots.experimental_appOverlay({ id: "settings", component: SettingsBridge });
+  app.slots.experimental_appOverlay({ id: "thread-switcher", component: ThreadSwitcher });
+  THREAD_SWITCHER_COMMANDS.forEach((command) => app.commands.register(command));
   app.slots.experimental_threadHeaderRow({ id: "run-strip", order: 0, component: RunStrip });
   app.composer.customize({
     id: "type-to-compose",

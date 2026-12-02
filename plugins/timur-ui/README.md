@@ -26,6 +26,8 @@ The same layout applies to side chats. When a composer is narrower than 440px (a
 
 **File link menu.** Right-clicking a file link shows Reveal in Finder right on the menu (Finder leaves the Open in submenu), and every app in Open in has its icon: the host's real app icon when it sends one, else bb's bundled artwork.
 
+**Thread switcher.** Ctrl+Tab walks the threads you opened recently, like ⌘Tab walks apps: hold Ctrl and tap Tab (Shift+Tab goes back), release to open; a quick tap returns to the previous thread. From the command palette it stays open: arrows, Enter, Esc. The list sits in the middle of the window over a dimmed, blurred backdrop and fades/scales in and out; each row shows the agent provider icon, the title, the project icon and name, and the model with its reasoning level. Both keys are bb commands, rebindable in Settings → Keyboard. The list is per device (localStorage), capped at `threadSwitcherSize`, and drops archived or deleted threads and ones not opened for `threadSwitcherMaxAgeDays`.
+
 Based on Beautiful Chat 0.1.2+ (upstream commit `5921e7c`). Kept: user message bubbles, code chips, compact work rows and tool chips, pixel loaders, label shimmer, streaming caret, approval cards, selection pill, merged banner stack and background-commands card, tree lines, unread marker, spatial tooltips, and the changed-files list under the latest response. Dropped, because the composer above replaces them: the prompt bar restyle (raised field, filled send button, model popover animation), the tray composer, and "minimize while generating".
 
 ## Settings
@@ -44,9 +46,12 @@ bb plugin config timur-ui set editorMaxLines 10
 | `animateCollapse` | `true` | Animate collapse and expand. |
 | `keepExpandedAfterKeyboard` | `true` | On touch devices, keep a composer with a draft open when the keyboard's Done button closes the keyboard. |
 | `typeToCompose` | `true` | Typing with nothing focused goes into the composer. |
+| `fileOpenMenu` | `true` | File-link right-click menu: Reveal in Finder on the menu itself, app icons in Open in. |
+| `threadSwitcher` | `true` | Ctrl+Tab recent-thread switcher. |
+| `threadSwitcherSize` | `12` | Threads the switcher remembers (2–50). |
+| `threadSwitcherMaxAgeDays` | `7` | Forget threads not opened for this many days; `0` = only the size cap. |
 | `hideGitBar` | `true` | Hide the git changes bar above the thread composer. |
 | `loader` | `drive` | Pending-row loader: `drive`, `dots`, `orbit`, `coins`, or `bb` (BB's own). |
-| `fileOpenMenu` | `true` | File-link right-click menu: Reveal in Finder on the menu itself, app icons in Open in. |
 | `toolChips` | `surface` | Tool call rows: `surface`, `outline`, or `plain`. |
 | `shimmer`, `workRows`, `streamingCaret`, `approvalCard`, `userBubbles`, `codeChips`, `selectionPill`, `treeLines`, `mergedBanners`, `unreadMarker`, `messageActions`, `turnChanges`, `runStrip` | `true` | Beautiful Chat's on/off switches; see `src/server.ts` for what each one does. |
 
@@ -68,12 +73,13 @@ Chat look (`src/chat/`), kept close to upstream so changes can be pulled in:
 - `settings.ts`: setting values → those attributes. `perf-markers.ts`: stamps `data-bui-*` markers so the CSS avoids broad `:has()`. `phase-sync.ts`, `spatial-tooltip.ts`: loop sync for BB's remaining CSS loops, shared tooltip.
 - `changed-files.tsx`, `turn-changes*.ts`, `rpc.ts`: the changed-files list and the server RPC that reads the turn's `fileChange` events.
 - `composer/type-to-compose*.ts(x)`: typing with nothing focused goes into the composer; a bare composer banner registers each composer, one document keydown listener picks the target.
+- `file-open-menu.ts`, `file-open-menu-model.ts`: the file-link menu. bb builds it from plain items and renders it with Radix ContextMenu, no extension point, so the script reads the item elements (with bb's `onSelect`) from React's fiber of the open menu, clones a plain row for Reveal in Finder, and prepends icons in the submenu (which mounts inside the menu, not in `<body>`). Icons come from the open-target list in a context the link reads, or bb's hashed `/assets/<app>-<hash>.png` found in its loaded JS chunks.
+- `thread-switcher.tsx`, `thread-switcher-model.ts`: the Ctrl+Tab switcher. Two `app.commands.register` commands step a module-level session; an `experimental_appOverlay` records `useBbContext().threadId` visits into localStorage, prunes against `experimental_useSidebarThreads`, renders the list, and commits on modifier keyup (the modifiers come from the keydown that ran the command).
 - `run-strip.tsx`, `run-strip-model.ts`: the row under the thread header (`experimental_threadHeaderRow`), fed by `threads.experimental_headState` and refetched on relevant `thread:changed` events.
 
 `src/server.ts` declares the settings and registers the changed-files RPC.
 
 BB's composer markup isn't a public contract. The selectors use its `data-promptbox-*` / `data-follow-up-composer-*` attributes, ids, and aria labels rather than Tailwind classes, but a BB update can still break them. Things that are easy to get wrong:
-- `file-open-menu.ts`, `file-open-menu-model.ts`: the file-link menu. bb builds it from plain items and renders it with Radix ContextMenu, no extension point, so the script reads the item elements (with bb's `onSelect`) from React's fiber of the open menu, clones a plain row for Reveal in Finder, and prepends icons in the submenu (which mounts inside the menu, not in `<body>`). Icons come from the open-target list in a context the link reads, or bb's hashed `/assets/<app>-<hash>.png` found in its loaded JS chunks.
 
 - On blur, BB removes `data-follow-up-composer-expanded` and sets `data-promptbox-collapsed` while the full composer is still shown. Only `data-promptbox-compact` marks the one-line pill.
 - `:has()` can't be nested, so selectors built from `FOOTER`/`ENV` can't go inside another `:has()`.

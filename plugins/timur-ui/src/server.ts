@@ -139,6 +139,24 @@ export default async function plugin(bb: BbPluginApi) {
       description: "In the right-click menu of a file link, Reveal in Finder sits on the menu itself instead of under Open in, and every app in Open in shows its icon.",
       default: true,
     },
+    threadSwitcher: {
+      type: "boolean",
+      label: "Thread switcher",
+      description: "Ctrl+Tab walks the threads you opened recently, like ⌘Tab walks apps: hold Ctrl, tap Tab (Shift+Tab goes back), release to open. Rebind it in bb's keyboard settings.",
+      default: true,
+    },
+    threadSwitcherSize: {
+      type: "number",
+      label: "Thread switcher length",
+      description: "How many recent threads the switcher remembers (2–50).",
+      default: 12,
+    },
+    threadSwitcherMaxAgeDays: {
+      type: "number",
+      label: "Thread switcher memory (days)",
+      description: "Forget a thread not opened for this many days; 0 keeps it until newer ones push it out. Archived and deleted threads always drop out.",
+      default: 7,
+    },
     runStrip: {
       type: "boolean",
       label: "Run strip under the thread header",
