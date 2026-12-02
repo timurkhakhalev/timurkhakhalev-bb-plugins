@@ -1042,6 +1042,14 @@
   font-size: 11px;
   line-height: 16px;
 }
+.tui-switcher-age {
+  flex-shrink: 0;
+  min-width: 2.5em;
+  color: var(--bui-ink-3);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
 .tui-switcher-glyph {
   display: inline-flex;
   justify-content: center;

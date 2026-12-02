@@ -101,3 +101,21 @@ export function stepIndex(index: number, delta: number, length: number): number 
   if (length <= 0) return 0;
   return (((index + delta) % length) + length) % length;
 }
+
+/** Last activity: the latest status change (run started or ended), else `updatedAt` for legacy rows. */
+export function lastActivityAt(thread: { experimental_statusChangedAt: number; updatedAt: number }): number {
+  return thread.experimental_statusChangedAt > 0 ? thread.experimental_statusChangedAt : thread.updatedAt;
+}
+
+/** Compact age like bb's sidebar: "now", "5m", "3h", "2d", "4w", "1y". */
+export function formatAge(at: number, now: number): string {
+  const minutes = Math.floor(Math.max(0, now - at) / 60_000);
+  if (minutes < 1) return "now";
+  if (minutes < 60) return `${minutes}m`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours}h`;
+  const days = Math.floor(hours / 24);
+  if (days < 7) return `${days}d`;
+  if (days < 365) return `${Math.floor(days / 7)}w`;
+  return `${Math.floor(days / 365)}y`;
+}

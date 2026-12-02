@@ -1,7 +1,7 @@
 // node --experimental-strip-types --test thread-switcher.test.ts
 import assert from "node:assert/strict";
 import test from "node:test";
-import { clampMaxAgeHours, clampSize, monogramColor, monogramLetter, parseVisits, pruneVisits, recordVisit, removeVisit, stepIndex } from "./thread-switcher-model.ts";
+import { clampMaxAgeHours, clampSize, formatAge, lastActivityAt, monogramColor, monogramLetter, parseVisits, pruneVisits, recordVisit, removeVisit, stepIndex } from "./thread-switcher-model.ts";
 
 const HOUR = 60 * 60 * 1000;
 
@@ -58,4 +58,20 @@ test("clamps and wrap-around", () => {
   assert.equal(stepIndex(0, -1, 4), 3);
   assert.equal(stepIndex(3, 1, 4), 0);
   assert.equal(stepIndex(0, 1, 0), 0);
+});
+
+test("formatAge: compact buckets", () => {
+  const now = 1_000 * HOUR;
+  assert.equal(formatAge(now - 30_000, now), "now");
+  assert.equal(formatAge(now + 5_000, now), "now");
+  assert.equal(formatAge(now - 5 * 60_000, now), "5m");
+  assert.equal(formatAge(now - 3 * HOUR, now), "3h");
+  assert.equal(formatAge(now - 50 * HOUR, now), "2d");
+  assert.equal(formatAge(now - 15 * 24 * HOUR, now), "2w");
+  assert.equal(formatAge(now - 400 * 24 * HOUR, now), "1y");
+});
+
+test("lastActivityAt: status change, else updatedAt", () => {
+  assert.equal(lastActivityAt({ experimental_statusChangedAt: 5, updatedAt: 9 }), 5);
+  assert.equal(lastActivityAt({ experimental_statusChangedAt: 0, updatedAt: 9 }), 9);
 });

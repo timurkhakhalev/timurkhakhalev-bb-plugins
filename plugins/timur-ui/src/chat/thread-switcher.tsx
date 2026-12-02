@@ -9,7 +9,7 @@
 // keyboard settings. The list lives in localStorage (per device), is capped, and
 // drops threads that were archived, deleted, or not opened for `maxAgeHours`.
 //
-// Each row: provider icon, title, project icon + name, model · reasoning level.
+// Each row: project icon, title, project name, model · reasoning level, last activity.
 // Models come from `threads.defaultExecutionOptions` (the thread's next-turn model)
 // and are named through `providers.models`; both are fetched when the list opens.
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type MouseEvent, type ReactNode } from "react";
@@ -29,6 +29,8 @@ import {
 import {
   clampMaxAgeHours,
   clampSize,
+  formatAge,
+  lastActivityAt,
   monogramColor,
   monogramLetter,
   parseVisits,
@@ -394,6 +396,7 @@ function Row(props: {
   onRemove(): void;
 }) {
   const { thread, selected, isCurrent, projectName, model, provider } = props;
+  const activityAt = lastActivityAt(thread);
   return (
     // A div, not a button: the row holds the × button.
     <div
@@ -423,6 +426,9 @@ function Row(props: {
         </span>
       </span>
       {isCurrent ? <span className="tui-switcher-badge">current</span> : null}
+      <time className="tui-switcher-age" dateTime={new Date(activityAt).toISOString()} title={`Last activity: ${new Date(activityAt).toLocaleString()}`}>
+        {formatAge(activityAt, Date.now())}
+      </time>
       <span className="tui-switcher-glyph">
         <ThreadStatusGlyph indicator={thread.indicator} size="compact" />
       </span>
