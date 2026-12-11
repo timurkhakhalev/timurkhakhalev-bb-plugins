@@ -224,10 +224,12 @@ export const COMPACT_COMPOSER_CSS = /* css */ `
 }
 
 /* Voice input: bb swaps the action row for a waveform that spans the whole
-   row, so an inline footer would sit on top of it. Hide it while recording. */
+   row, so an inline footer would sit on top of it. Hide it while recording.
+   bb 0.52 dropped data-promptbox-voice-active; the bar's cancel button is the
+   only marker left while recording or transcribing. */
 @container promptbox-shell (min-width: 440px) {
-  html:not([data-cc-footer-below]) [data-follow-up-composer]:has(> * form[data-promptbox-voice-active]) > [data-follow-up-composer-footer],
-  html:not([data-cc-footer-below]) [data-app-composer]:has(> * form[data-promptbox-voice-active]) > ${NT_FOOTER} {
+  html:not([data-cc-footer-below]) [data-follow-up-composer]:has(> * form[data-promptbox] :is(button[aria-label="Cancel recording"], button[aria-label="Cancel transcription"])) > [data-follow-up-composer-footer],
+  html:not([data-cc-footer-below]) [data-app-composer]:has(> * form[data-promptbox] :is(button[aria-label="Cancel recording"], button[aria-label="Cancel transcription"])) > ${NT_FOOTER} {
     visibility: hidden !important;
   }
 }

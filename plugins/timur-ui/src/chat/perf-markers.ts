@@ -30,7 +30,7 @@ const markPendingIcons = () => {
   document
     .querySelectorAll("[data-timeline-row-list] .group\\/timeline-row > button > span > span")
     .forEach((span) => {
-      setFlag(span, PENDING, span.querySelector(":scope > span > .animate-shine") !== null);
+      setFlag(span, PENDING, span.querySelector(":scope > span > .bb-motion-shine") !== null);
     });
 };
 
@@ -40,7 +40,7 @@ const markTree = () => {
       ':is([data-timeline-row-list="bundle"], [data-timeline-row-list="nested"]) > [data-timeline-row-id]',
     )
     .forEach((row) => {
-      const pending = row.querySelector(".animate-shine") !== null;
+      const pending = row.querySelector(".bb-motion-shine") !== null;
       setFlag(row, PENDING, pending);
     });
   document.querySelectorAll(':is([data-timeline-row-list="bundle"], [data-timeline-row-list="nested"])').forEach((list) => {
