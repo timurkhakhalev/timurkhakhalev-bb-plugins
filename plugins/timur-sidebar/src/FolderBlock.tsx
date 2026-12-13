@@ -13,7 +13,7 @@ import { Menu, useLongPress, type MenuItem } from "./Menu";
 import { visibleCount, type Folder } from "./model";
 import { ProjectIcon } from "./ProjectIcon";
 import { RowEnvContext, ThreadRows } from "./rows";
-import { useUi } from "./store";
+import { useHidden, useUi } from "./store";
 import { Collapse, FADE, IconButton, Paged, StatusMark, TONE_BG, ToneBar, cx, providerTint, toneOf, workingStyle } from "./ui";
 
 type T = PluginSidebarThread;
@@ -38,7 +38,8 @@ export function FolderBlock({
   const [, setUi] = useUi();
   const navigate = useBbNavigate();
   const sdk = useSdk();
-  const { onNavigate, providers, act } = useContext(RowEnvContext);
+  const { onNavigate, providers } = useContext(RowEnvContext);
+  const { setHidden } = useHidden();
   const [menuOpen, setMenuOpen] = useState(false);
   const closeMenu = useCallback(() => setMenuOpen(false), []);
   const press = useLongPress(() => setMenuOpen(true));
@@ -95,7 +96,7 @@ export function FolderBlock({
             id: "hide",
             label: "Hide all threads (" + folder.visible.length + ")",
             icon: "EyeOff",
-            run: () => act.setHidden(folder.visible.map((r) => r.thread.id), true),
+            run: () => void setHidden(folder.visible.map((r) => r.thread.id), true).catch(() => undefined),
           },
         ]
       : []),

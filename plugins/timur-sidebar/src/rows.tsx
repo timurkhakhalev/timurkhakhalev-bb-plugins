@@ -18,7 +18,6 @@ import {
 import { useNow } from "./clock";
 import { activityOf, relativeAge, type Row } from "./model";
 import { ProjectIcon } from "./ProjectIcon";
-import { SwipeRow, type SwipeAction } from "./SwipeRow";
 import { FADE, ROW, TONE_BG, Collapse, StatusMark, ToneBar, cx, providerTint, toneOf, workingStyle, type Tone } from "./ui";
 
 type T = PluginSidebarThread;
@@ -31,20 +30,12 @@ export interface RowEnv {
   /** Show the machine only when threads run on more than one. */
   showHost: boolean;
   providers: ReadonlyMap<string, Provider>;
-  /** Stable row actions for swipe. */
-  act: RowActions;
-}
-export interface RowActions {
-  setPinned(threadId: string, pinned: boolean): void;
-  setHidden(threadIds: readonly string[], hidden: boolean): void;
-  archive(threadId: string): void;
 }
 const noop = () => {};
 export const RowEnvContext = createContext<RowEnv>({
   onNavigate: noop,
   showHost: false,
   providers: new Map(),
-  act: { setPinned: noop, setHidden: noop, archive: noop },
 });
 
 interface ThreadRowsProps {
@@ -229,31 +220,11 @@ function ThreadCard({
 }) {
   const { thread, children } = row;
   const { status, menuOpen, setMenuOpen, anchor } = useRowState(thread, hiddenChildren, active);
-  const { showHost, providers, act } = useContext(RowEnvContext);
+  const { showHost, providers } = useContext(RowEnvContext);
   const provider = providers.get(thread.providerId) ?? null;
   const branch = thread.environment?.branchName ?? null;
   const tone = toneOf(status, thread.isUnread);
-  // Swipe left: Pin, Hide, Archive (a long swipe archives). Pinned rows can't hide.
-  const swipe: SwipeAction[] = [
-    {
-      id: "pin",
-      label: thread.isPinned ? "Unpin" : "Pin",
-      icon: thread.isPinned ? "PinOff" : "Pin",
-      tone: "bg-[color-mix(in_oklch,var(--primary)_75%,black)]",
-      run: () => act.setPinned(thread.id, !thread.isPinned),
-    },
-    ...(thread.isPinned
-      ? []
-      : [
-          dimmed
-            ? { id: "hide", label: "Unhide", icon: "Eye", tone: "bg-[color-mix(in_oklch,var(--muted-foreground)_55%,black)]", run: () => act.setHidden([thread.id], false) }
-            : { id: "hide", label: "Hide", icon: "EyeOff", tone: "bg-[color-mix(in_oklch,var(--muted-foreground)_55%,black)]", run: () => act.setHidden([thread.id], true) },
-        ]),
-    { id: "archive", label: "Archive", icon: "Archive", tone: "bg-[var(--destructive)]", run: () => act.archive(thread.id) },
-  ];
-
   return (
-    <SwipeRow actions={swipe}>
     <ThreadActionsContextMenu thread={thread}>
       <div
         data-active={active || undefined}
@@ -323,7 +294,6 @@ function ThreadCard({
         </div>
       </div>
     </ThreadActionsContextMenu>
-    </SwipeRow>
   );
 }
 
