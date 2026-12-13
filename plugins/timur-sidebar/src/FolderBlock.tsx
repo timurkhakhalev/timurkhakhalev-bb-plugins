@@ -8,7 +8,8 @@ import {
   type PluginSidebarProject,
   type PluginSidebarThread,
 } from "@get-bb/plugin-sdk/app";
-import { useContext } from "react";
+import { useCallback, useContext, useState } from "react";
+import { Menu, useLongPress, type MenuItem } from "./Menu";
 import { visibleCount, type Folder } from "./model";
 import { ProjectIcon } from "./ProjectIcon";
 import { RowEnvContext, ThreadRows } from "./rows";
@@ -25,16 +26,22 @@ export function FolderBlock({
   open,
   activeThreadId,
   limit,
+  onSolo,
 }: {
   folder: Folder<T, PluginSidebarProject>;
   open: boolean;
   activeThreadId: string | null;
   limit: number;
+  /** Open this folder and close every other one. */
+  onSolo(): void;
 }) {
   const [, setUi] = useUi();
   const navigate = useBbNavigate();
   const sdk = useSdk();
-  const { onNavigate, providers } = useContext(RowEnvContext);
+  const { onNavigate, providers, act } = useContext(RowEnvContext);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const closeMenu = useCallback(() => setMenuOpen(false), []);
+  const press = useLongPress(() => setMenuOpen(true));
   const draftIds = useSidebarThreadDraftIds();
   const { project } = folder;
   const toggle = () => setUi((s) => ({ ...s, folders: { ...s.folders, [project.id]: !open } }));
@@ -69,9 +76,36 @@ export function FolderBlock({
   const tone = open ? null : toneOf(rollup, folder.visible.some((r) => r.thread.isUnread));
   const loud = tone === "question" || tone === "error" || tone === "unread";
 
+  const newThread = () => {
+    navigate.toCompose({ projectId: project.id, focusPrompt: true });
+    onNavigate();
+  };
+  const markRead = () => {
+    for (const threadId of unreadIds) void sdk.threads.markRead({ threadId }).catch(() => undefined);
+  };
+  const menu: MenuItem[] = [
+    { id: "new", label: "New thread", icon: "MessageCirclePlus", run: newThread },
+    ...(unreadIds.length > 0
+      ? [{ id: "read", label: "Mark all read (" + unreadIds.length + ")", icon: "MailOpen", run: markRead }]
+      : []),
+    { id: "solo", label: "Show only this project", icon: "ChevronsUp", run: onSolo },
+    ...(folder.visible.length > 0
+      ? [
+          {
+            id: "hide",
+            label: "Hide all threads (" + folder.visible.length + ")",
+            icon: "EyeOff",
+            run: () => act.setHidden(folder.visible.map((r) => r.thread.id), true),
+          },
+        ]
+      : []),
+  ];
+
   return (
     <div className="relative flex flex-col">
+      <div className="relative">
       <div
+        {...press}
         style={workingStyle(providerTint(working && providers.get(working.providerId)))}
         className={cx(
           "group/folder relative flex select-none [-webkit-touch-callout:none] active:bg-sidebar-accent h-8 [[data-touch]_&]:h-12 items-center gap-2.5 rounded-md pl-2.5 pr-1 text-sidebar-foreground",
@@ -102,21 +136,18 @@ export function FolderBlock({
               <IconButton
                 icon="MailOpen"
                 label={`Mark ${project.name} read (${unreadIds.length})`}
-                onClick={() => {
-                  for (const threadId of unreadIds) void sdk.threads.markRead({ threadId }).catch(() => undefined);
-                }}
+                onClick={markRead}
               />
             )}
             <IconButton
               icon="MessageCirclePlus"
               label={`New thread in ${project.name}`}
-              onClick={() => {
-                navigate.toCompose({ projectId: project.id, focusPrompt: true });
-                onNavigate();
-              }}
+              onClick={newThread}
             />
           </span>
         </span>
+      </div>
+      {menuOpen && <Menu items={menu} onClose={closeMenu} label={project.name + " actions"} />}
       </div>
       <Collapse open={open} className="flex flex-col gap-0.5 pb-1 pt-0.5">
         {folder.visible.length === 0 && (

@@ -6,6 +6,8 @@ import {
   experimental_showErrorToast,
   experimental_useSidebarThreads,
 } from "@get-bb/plugin-sdk/app";
+import { installEdgeSwipe } from "./edge-swipe";
+import { installNoBounce } from "./no-bounce";
 import { buildLayout } from "./model";
 import { Sidebar } from "./Sidebar";
 import { useHidden, usePrefs } from "./store";
@@ -29,6 +31,11 @@ export default definePluginApp((app) => {
     description: "Project folders with icons, two-line thread cards, and one Hidden shelf.",
     component: Sidebar,
   });
+
+  // Phone edge swipes open/close the drawer instead of going back/forward.
+  app.contentScripts.register({ id: "edge-swipe", mount: () => installEdgeSwipe() });
+  // Only lists bounce on iOS; the app itself never slides like a web page.
+  app.contentScripts.register({ id: "no-bounce", mount: () => installNoBounce() });
 
   app.slots.experimental_threadAction({
     id: "copy-id",

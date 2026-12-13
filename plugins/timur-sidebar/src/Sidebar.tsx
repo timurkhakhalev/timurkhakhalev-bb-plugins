@@ -5,6 +5,8 @@ import {
   experimental_Icon as Icon,
   experimental_useProviders as useProviders,
   experimental_useSidebarThreads as useSidebarThreads,
+  experimental_useThreadRequests as useThreadRequests,
+  useSdk,
   type PluginSidebarProject,
   type PluginSidebarThread,
   type PluginThreadListProps,
@@ -41,7 +43,9 @@ export function Sidebar(props: PluginThreadListProps) {
   const { activeThreadId } = props;
   const { status, threads, projects } = useSidebarThreads();
   const { providers } = useProviders();
-  const { hidden } = useHidden();
+  const { hidden, setHidden } = useHidden();
+  const sdk = useSdk();
+  const requests = useThreadRequests();
   const prefs = usePrefs();
   const [ui, setUi] = useUi();
   const now = useNow();
@@ -64,11 +68,22 @@ export function Sidebar(props: PluginThreadListProps) {
   const onNavigate = useRef(props.onNavigate);
   onNavigate.current = props.onNavigate;
   const showHost = useMemo(() => new Set(threads.map((t) => t.host?.id).filter(Boolean)).size > 1, [threads]);
+  // Swipe actions read the latest handles through a ref, so env stays stable.
+  const handles = useRef({ sdk, requests, setHidden });
+  handles.current = { sdk, requests, setHidden };
   const env = useMemo<RowEnv>(
     () => ({
       onNavigate: () => onNavigate.current(),
       showHost,
       providers: new Map<string, Provider>(providers.map((p) => [p.id, p])),
+      act: {
+        setPinned: (threadId, pinned) => {
+          const { threads: api } = handles.current.sdk;
+          void (pinned ? api.pin({ threadId }) : api.unpin({ threadId })).catch(() => undefined);
+        },
+        setHidden: (threadIds, value) => void handles.current.setHidden([...threadIds], value).catch(() => undefined),
+        archive: (threadId) => void handles.current.requests.requestArchive([threadId]),
+      },
     }),
     [showHost, providers],
   );
@@ -149,6 +164,12 @@ export function Sidebar(props: PluginThreadListProps) {
                 open={isOpen(folder)}
                 activeThreadId={activeThreadId}
                 limit={prefs.threadsPerProject}
+                onSolo={() =>
+                  setUi((s) => ({
+                    ...s,
+                    folders: Object.fromEntries(layout.folders.map((f) => [f.project.id, f.project.id === folder.project.id])),
+                  }))
+                }
               />
             ))}
             </FlipList>

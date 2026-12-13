@@ -1,7 +1,7 @@
 // Dithered swirl loader. The shape and dithering follow Paper Shaders'
 // "dithering" shader (swirl, Bayer 4x4; Apache-2.0, see THIRD_PARTY_NOTICES).
 // It is drawn once on the CPU into a sprite of looping frames; each loader is
-// then a CSS mask stepping through that sprite, tinted with background-color.
+// then a CSS mask stepping through that sprite over a colour or gradient.
 // No WebGL contexts and no per-frame JS, so any number of loaders cost about
 // as much as a CSS spinner.
 
@@ -71,7 +71,7 @@ export function installLoaderStyle(): void {
 .${LOADER_CLASS} {
   display: inline-block;
   flex-shrink: 0;
-  background-color: var(--timur-working, var(--primary));
+  background: var(--timur-working-fill, var(--timur-working, var(--primary)));
   -webkit-mask-image: url(${sprite});
   mask-image: url(${sprite});
   -webkit-mask-size: ${FRAMES * 100}% 100%;

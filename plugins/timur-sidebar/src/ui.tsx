@@ -188,6 +188,8 @@ export function Collapse({
     const from = running.current ? el.getBoundingClientRect().height : open ? 0 : el.scrollHeight;
     running.current?.cancel();
     const to = open ? el.scrollHeight : 0;
+    // Clip only while animating, so menus inside can overflow at rest.
+    el.style.overflow = "hidden";
     const animation = el.animate(
       [
         { height: `${from}px`, opacity: open ? 0 : 1 },
@@ -199,6 +201,7 @@ export function Collapse({
     animation.onfinish = () => {
       if (running.current !== animation) return;
       running.current = null;
+      el.style.overflow = "";
       if (open) animation.cancel();
       else setMounted(false);
     };
@@ -206,7 +209,7 @@ export function Collapse({
 
   if (!mounted) return null;
   return (
-    <div ref={ref} className="overflow-hidden" aria-hidden={!open || undefined}>
+    <div ref={ref} aria-hidden={!open || undefined}>
       <div className={className}>{children}</div>
     </div>
   );
@@ -347,13 +350,40 @@ export function Paged<R>({
   );
 }
 
-/** A provider's icon colour as a CSS value, for its working loader; null when it has none. */
-export function providerTint(provider: { strings?: { iconTint?: { light: string; dark: string } } } | null | undefined): string | null {
-  const tint = provider?.strings?.iconTint;
-  return tint ? `light-dark(${tint.light}, ${tint.dark})` : null;
+/** A provider's working colours: `color` for the bar and tint, `fill` (may be a gradient) for the loader. */
+export interface ProviderTint {
+  color: string;
+  fill?: string;
+}
+
+/**
+ * Logo colours for providers whose bb icon is monochrome, so their loader
+ * still looks like them. Matched on the provider id.
+ */
+const LOGO_TINTS: { match: RegExp; tint: ProviderTint }[] = [
+  {
+    // Google Antigravity: the "A" runs blue → green → yellow → red.
+    match: /antigravity|(^|-)agy$/,
+    tint: { color: "#4285f4", fill: "conic-gradient(from 200deg, #4285f4, #34a853, #fbbc05, #ea4335, #4285f4)" },
+  },
+  {
+    // Codex: the blue-violet cloud.
+    match: /^codex$|(^|-)codex/,
+    tint: { color: "#5b5ff5", fill: "linear-gradient(135deg, #9db0ff 0%, #6a6cf8 50%, #3b35d8 100%)" },
+  },
+];
+
+export function providerTint(
+  provider: { id: string; strings?: { iconTint?: { light: string; dark: string } } } | null | undefined,
+): ProviderTint | null {
+  if (!provider) return null;
+  const tint = provider.strings?.iconTint;
+  if (tint) return { color: `light-dark(${tint.light}, ${tint.dark})` };
+  return LOGO_TINTS.find((t) => t.match.test(provider.id))?.tint ?? null;
 }
 
 /** Inline style that colours a row's working state. */
-export function workingStyle(tint: string | null): CSSProperties | undefined {
-  return tint ? ({ "--timur-working": tint } as CSSProperties) : undefined;
+export function workingStyle(tint: ProviderTint | null): CSSProperties | undefined {
+  if (!tint) return undefined;
+  return { "--timur-working": tint.color, ...(tint.fill ? { "--timur-working-fill": tint.fill } : {}) } as CSSProperties;
 }
