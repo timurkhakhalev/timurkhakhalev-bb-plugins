@@ -1091,3 +1091,28 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+
+/* ── Smooth thread switch (smoothSwitch) ───────────────────────────────────────
+   smooth-timeline.ts holds a freshly mounted scroll viewport with data-tui-settling
+   until its height stops changing, then this fades the content in. The transition
+   sits on the content, not the viewport, so the scrollbar doesn't fade. */
+:root:not([data-bui-off~="switch"]) [data-page-scroll-viewport][data-tui-settling] > * {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-bui-off~="switch"]) [data-page-scroll-viewport] > * {
+    transition: opacity 180ms var(--bui-ease-out), transform 240ms var(--bui-ease-out);
+  }
+  :root:not([data-bui-off~="switch"]) [data-page-scroll-viewport][data-tui-settling] > * {
+    transform: translateY(6px);
+    transition: none;
+  }
+}
+
+/* ── New blocks (rowEnter): appended rows fade and rise in ────────────────────── */
+@keyframes tui-row-enter { from { opacity: 0; transform: translateY(6px); } }
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-bui-off~="enter"]) [data-timeline-row-id][data-tui-enter] {
+    animation: tui-row-enter 280ms var(--bui-ease-out) both;
+  }
+}

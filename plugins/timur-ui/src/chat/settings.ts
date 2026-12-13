@@ -22,6 +22,9 @@ export const TOGGLES = {
   mergedBanners: "banners",
   treeLines: "tree",
   turnChanges: "turn",
+  smoothSwitch: "switch",
+  rowEnter: "enter",
+  scrollGlide: "glide",
 } as const;
 
 export function rootAttributes(values: Record<string, unknown>) {

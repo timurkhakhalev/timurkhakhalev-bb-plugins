@@ -16,6 +16,7 @@ import { rootAttributes } from "./chat/settings";
 import { mountSpatialTooltips } from "./chat/spatial-tooltip";
 import { mountPhaseSync } from "./chat/phase-sync";
 import { mountPerfMarkers } from "./chat/perf-markers";
+import { mountSmoothTimeline } from "./chat/smooth-timeline";
 import { mountFileOpenMenu } from "./chat/file-open-menu";
 import { ChangedFiles } from "./chat/changed-files";
 import { RunStrip } from "./chat/run-strip";
@@ -64,6 +65,8 @@ function SettingsBridge() {
   useEffect(() => mountPhaseSync(), []);
   // Replace timeline `:has()` with data-* markers so thread switches stay cheap.
   useEffect(() => mountPerfMarkers(), []);
+  // Hold a remounted timeline until it stops jumping; mark appended rows for the enter animation.
+  useEffect(() => mountSmoothTimeline(), []);
 
   const tooltips = !off.includes("actions");
   useEffect(() => (tooltips ? mountSpatialTooltips() : undefined), [tooltips]);

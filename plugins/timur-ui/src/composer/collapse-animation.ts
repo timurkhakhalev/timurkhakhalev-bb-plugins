@@ -6,17 +6,31 @@ const FORM = "form[data-promptbox]";
 const COMPACT_ATTR = "data-promptbox-compact";
 export const ATTR_NO_ANIMATE = "data-cc-no-animate";
 const DURATION_MS = 220;
+/** Composer growing or shrinking by a line or two. */
+const LINE_DURATION_MS = 170;
 const EASING = "cubic-bezier(0.16, 1, 0.3, 1)";
 
 export function startCollapseAnimation(signal: AbortSignal): () => void {
   const heights = new WeakMap<Element, number>();
   const running = new WeakMap<Element, Animation>();
 
+  const widths = new WeakMap<Element, number>();
+  // Also eases the composer when its text gains or loses lines (typing, clearing after
+  // send). ResizeObserver runs after layout and before paint, so the animation starts
+  // from the old height in the very frame the height changed. Width changes (window
+  // resize) are left alone.
   const resizes = new ResizeObserver((entries) => {
     for (const entry of entries) {
       // Ignore the frames of our own animation; keep the settled height.
       if (running.has(entry.target)) continue;
-      heights.set(entry.target, entry.target.getBoundingClientRect().height);
+      const rect = entry.target.getBoundingClientRect();
+      const before = heights.get(entry.target);
+      const sameWidth = widths.get(entry.target) === rect.width;
+      heights.set(entry.target, rect.height);
+      widths.set(entry.target, rect.width);
+      if (before !== undefined && sameWidth && entry.target instanceof HTMLElement) {
+        play(entry.target, before, rect.height, LINE_DURATION_MS);
+      }
     }
   });
   const track = (root: ParentNode) => {
@@ -26,26 +40,32 @@ export function startCollapseAnimation(signal: AbortSignal): () => void {
 
   const animate = (form: HTMLElement) => {
     const from = heights.get(form);
-    if (from === undefined || !enabled()) return;
+    if (from === undefined) return;
     running.get(form)?.cancel();
-    const to = form.getBoundingClientRect().height;
-    if (Math.abs(to - from) < 1) return;
+    play(form, from, form.getBoundingClientRect().height, DURATION_MS);
+  };
+
+  function play(form: HTMLElement, from: number, to: number, duration: number) {
+    if (!enabled() || Math.abs(to - from) < 1) return;
     const animation = form.animate(
       [
         { height: `${from}px`, overflow: "hidden" },
         { height: `${to}px`, overflow: "hidden" },
       ],
-      { duration: DURATION_MS, easing: EASING },
+      { duration, easing: EASING },
     );
     running.set(form, animation);
     const settle = () => {
       if (running.get(form) !== animation) return;
       running.delete(form);
-      heights.set(form, form.getBoundingClientRect().height);
+      const now = form.getBoundingClientRect().height;
+      heights.set(form, now);
+      // Lines typed or deleted while it ran: ease on to the real height, don't snap.
+      if (animation.playState === "finished") play(form, to, now, LINE_DURATION_MS);
     };
     animation.addEventListener("finish", settle);
     animation.addEventListener("cancel", settle);
-  };
+  }
 
   const mutations = new MutationObserver((records) => {
     for (const record of records) {

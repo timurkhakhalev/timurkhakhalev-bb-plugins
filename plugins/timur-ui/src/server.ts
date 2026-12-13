@@ -133,6 +133,24 @@ export default async function plugin(bb: BbPluginApi) {
       description: "Under the latest response, the files its turn edited with line counts: three at first, the rest on expand. Click one to open it.",
       default: true,
     },
+    smoothSwitch: {
+      type: "boolean",
+      label: "Smooth thread switch",
+      description: "When you open a thread, keep the conversation hidden until its rows stop resizing and scrolling, then fade it in.",
+      default: true,
+    },
+    rowEnter: {
+      type: "boolean",
+      label: "Animate new blocks",
+      description: "New messages and work rows fade and rise in as they appear in the conversation.",
+      default: true,
+    },
+    scrollGlide: {
+      type: "boolean",
+      label: "Smooth follow scroll",
+      description: "When new messages, rows or streamed text push the conversation up, it glides up instead of jumping.",
+      default: true,
+    },
     fileOpenMenu: {
       type: "boolean",
       label: "File link menu",
