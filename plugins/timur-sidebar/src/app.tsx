@@ -2,6 +2,8 @@ import { useMemo } from "react";
 import {
   definePluginApp,
   experimental_THREAD_ACTION_GROUPS,
+  experimental_copyToClipboard,
+  experimental_showErrorToast,
   experimental_useSidebarThreads,
 } from "@get-bb/plugin-sdk/app";
 import { buildLayout } from "./model";
@@ -26,6 +28,22 @@ export default definePluginApp((app) => {
     title: "Timur Sidebar",
     description: "Project folders with icons, two-line thread cards, and one Hidden shelf.",
     component: Sidebar,
+  });
+
+  app.slots.experimental_threadAction({
+    id: "copy-id",
+    title: "Copy thread ID",
+    icon: "Copy",
+    group: experimental_THREAD_ACTION_GROUPS.open,
+    item: ({ thread }) => ({
+      label: "Copy thread ID",
+      detail: thread.id,
+      icon: "Copy",
+      run: async () => {
+        const ok = await experimental_copyToClipboard({ text: thread.id });
+        if (!ok) experimental_showErrorToast({ error: null, fallbackMessage: "Couldn't copy the thread ID" });
+      },
+    }),
   });
 
   app.slots.experimental_threadAction({
