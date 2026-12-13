@@ -32,6 +32,10 @@ const SPRING_C = 34;
 const SHRINK_HOLD_MS = 140;
 /** Frames a composer height change may wait for bb's matching scroll. */
 const DEBT_FRAMES = 2;
+/** After the composer or the viewport changes size (keyboard, composer expand or
+    collapse and its own animation), scroll jumps are layout, not new content: the
+    conversation stays glued to the composer instead of gliding after it. */
+const LAYOUT_QUIET_MS = 350;
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 /** `glide` in data-bui-off is the scrollGlide setting turned off. */
 const glideEnabled = () =>
@@ -65,16 +69,20 @@ export function mountSmoothTimeline(): () => void {
     // scrollable overflow, bb pins to the new bottom, and the offset feeds itself. The
     // root clips the column while it is offset, so its overflow doesn't count either.
     //
-    // Scroll caused by the composer (the sticky footer at the end of the content)
-    // changing height is not glided: the conversation stays glued to the composer. bb
+    // Resizing the composer or the viewport (e.g. the on-screen keyboard)
+    // keeps the conversation glued to the composer, with no glide for
+    // LAYOUT_QUIET_MS after the last size change. bb
     // pins that scroll up to a frame later, so the footer's height change is kept as a
     // short-lived debt that the next scroll deltas pay off first.
     let height = 0;
     let top = 0;
     let footer: HTMLElement | null = null;
     let footerHeight = 0;
+    let viewportHeight = 0;
     let debt = 0;
     let debtAge = 0;
+    let layoutAt = -Infinity;
+    let viewportWidth = 0;
     let offset = 0;
     let velocity = 0;
     let holdUntil = 0;
@@ -134,13 +142,18 @@ export function mountSmoothTimeline(): () => void {
       const nextTop = viewport.scrollTop;
       const nextFooter = footerNow();
       const grew = nextHeight !== height;
-      const footerDelta = nextFooter - footerHeight;
+      const nextViewport = viewport.clientHeight;
+      const nextWidth = viewport.clientWidth;
+      const layoutDelta = nextFooter - footerHeight - (nextViewport - viewportHeight);
+      if (nextFooter !== footerHeight || nextViewport !== viewportHeight || nextWidth !== viewportWidth) layoutAt = now;
+      viewportWidth = nextWidth;
       let delta = nextTop - top;
       height = nextHeight;
       top = nextTop;
       footerHeight = nextFooter;
-      if (footerDelta !== 0) {
-        debt += footerDelta;
+      viewportHeight = nextViewport;
+      if (layoutDelta !== 0) {
+        debt += layoutDelta;
         debtAge = 0;
       } else if (++debtAge > DEBT_FRAMES) {
         debt = 0;
@@ -151,8 +164,9 @@ export function mountSmoothTimeline(): () => void {
         debt -= paid;
       }
       // Scroll without a size change is the user scrolling: never animate that.
-      const pinned = nextHeight - nextTop - viewport.clientHeight < 2;
-      const jumped = grew && delta !== 0 && pinned && glideEnabled();
+      const pinned = nextHeight - nextTop - nextViewport < 2;
+      const settledLayout = now - layoutAt > LAYOUT_QUIET_MS;
+      const jumped = grew && delta !== 0 && pinned && settledLayout && glideEnabled();
       if (jumped) push(delta, now);
       step(now, !jumped);
     };
@@ -164,6 +178,8 @@ export function mountSmoothTimeline(): () => void {
       height = viewport.scrollHeight;
       top = viewport.scrollTop;
       footerHeight = footerNow();
+      viewportHeight = viewport.clientHeight;
+      viewportWidth = viewport.clientWidth;
       lastTime = performance.now();
       frame = requestAnimationFrame(follow);
     };

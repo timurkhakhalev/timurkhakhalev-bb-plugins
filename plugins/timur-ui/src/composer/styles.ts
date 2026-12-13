@@ -404,8 +404,32 @@ html:not([data-cc-show-git-bar]) section:has(#thread-prompt-banner-git-toggle):n
   display: none !important;
 }
 
+/* Follow the page pan immediately while easing BB's keyboard resize. */
+@media (pointer: coarse) and (prefers-reduced-motion: no-preference) {
+  html:not([data-cc-no-animate]) [data-cc-keyboard] {
+    top: var(--cc-keyboard-top) !important;
+    transition: height 200ms cubic-bezier(0.25, 0.5, 0.3, 1), padding-bottom 200ms ease-out;
+  }
+  html:not([data-cc-no-animate]) [data-cc-keyboard="opening"] {
+    height: 100% !important;
+    padding-bottom: var(--cc-keyboard-pb) !important;
+    transition: none !important;
+  }
+  html:not([data-cc-no-animate]) [data-cc-keyboard="closing"] {
+    height: 100% !important;
+  }
+}
+
+/* Kill BB's 180ms footer height transition on touch so collapse-animation.ts
+   measures the true target height immediately (both expand and collapse). */
+@media (pointer: coarse) {
+  [data-follow-up-composer] > [data-follow-up-composer-footer] {
+    transition: none !important;
+  }
+}
+
 /* Expand: fade in the controls bb mounts or reveals (pickers, footer). */
-@media (prefers-reduced-motion: no-preference) {
+@media (pointer: fine) and (prefers-reduced-motion: no-preference) {
   html:not([data-cc-no-animate]) form[data-promptbox]:not([data-promptbox-compact]) [data-promptbox-action-row] > *,
   html:not([data-cc-no-animate]) [data-follow-up-composer-footer] {
     transition: opacity 200ms ease-out 60ms;
