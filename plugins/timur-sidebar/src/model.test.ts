@@ -92,3 +92,18 @@ test("visibleCount stretches to the open thread", () => {
   assert.equal(visibleCount(rows, 5, "t6"), 7);
   assert.equal(visibleCount(rows.slice(0, 3), 5, null), 3);
 });
+
+test("activeThreads: running, waiting or queued threads across projects, newest first", async () => {
+  const { activeThreads } = await import("./model.ts");
+  const list = activeThreads([
+    t("idle"),
+    t("run", { status: "active", createdAt: NOW - 3 * DAY }),
+    t("ask", { hasPendingInteraction: true, projectId: "p2", createdAt: NOW - 1000 }),
+    t("queue", { queuedWork: "pending", parentThreadId: "run" }),
+    t("arch", { status: "active", isArchived: true }),
+    t("unread", { isUnread: true }),
+    t("bg", { activity: { workflows: 0, backgroundAgents: 0, backgroundCommands: 1 }, createdAt: NOW - 2 * DAY }),
+    t("quiet", { activity: { workflows: 0, backgroundAgents: 0, backgroundCommands: 0 } }),
+  ]);
+  assert.deepEqual(list.map((x) => x.id), ["ask", "queue", "bg", "run"]);
+});

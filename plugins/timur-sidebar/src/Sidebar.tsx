@@ -11,7 +11,7 @@ import {
 } from "@get-bb/plugin-sdk/app";
 import { useNow } from "./clock";
 import { FolderBlock } from "./FolderBlock";
-import { buildLayout, type Folder } from "./model";
+import { activeThreads, activityOf, buildLayout, type Folder } from "./model";
 import { RowEnvContext, ThreadRows, type Provider, type RowEnv } from "./rows";
 import { useHidden, usePrefs, useUi } from "./store";
 import { Collapse, FlipList, IconButton, MUTED_BUTTON, Paged, SectionHeader, cx } from "./ui";
@@ -58,7 +58,8 @@ export function Sidebar(props: PluginThreadListProps) {
     () => layout.folders.flatMap((f) => f.hidden).sort((a, b) => b.activityAt - a.activityAt),
     [layout.folders],
   );
-  const personal = useMemo(() => new Set(projects.filter((p) => p.isPersonal).map((p) => p.id)), [projects]);
+  const active = useMemo(() => activeThreads(threads), [threads]);
+  const projectById = useMemo(() => new Map(projects.map((p) => [p.id, p])), [projects]);
 
   // The host may pass a new onNavigate each render; rows get a stable one.
   const onNavigate = useRef(props.onNavigate);
@@ -90,11 +91,36 @@ export function Sidebar(props: PluginThreadListProps) {
     );
     return holdsActive || (f.visible.length > 0 && now - f.activityAt < RECENT_MS);
   };
-  const iconOf = (t: T) => ({ projectId: t.projectId, personal: personal.has(t.projectId) });
+  const iconOf = (t: T) => {
+    const p = projectById.get(t.projectId);
+    return { projectId: t.projectId, name: p?.name ?? "", personal: p?.isPersonal ?? false };
+  };
 
   return (
     <RowEnvContext.Provider value={env}>
       <div className="flex flex-col px-2 pb-4 text-sm data-[touch]:text-[15px]" data-timur-sidebar="" data-touch={touch || undefined}>
+        <Tabs
+          tab={ui.tab === "active" ? "active" : "projects"}
+          activeCount={active.length}
+          onChange={(tab) => setUi((s) => ({ ...s, tab }))}
+        />
+        {ui.tab === "active" ? (
+          active.length === 0 ? (
+            <div className="px-2 py-6 text-center text-xs text-muted-foreground">No active threads</div>
+          ) : (
+            <FlipList keys={active.map((t) => t.id)} className="mt-2 flex flex-col gap-0.5">
+              {active.map((t) => (
+                <ThreadRows
+                  key={t.id}
+                  row={{ thread: t, children: [], activityAt: activityOf(t) }}
+                  activeThreadId={activeThreadId}
+                  icon={iconOf(t)}
+                />
+              ))}
+            </FlipList>
+          )
+        ) : (
+        <>
         {layout.pinned.length > 0 && (
           <section>
             <SectionHeader
@@ -182,7 +208,44 @@ export function Sidebar(props: PluginThreadListProps) {
             </Collapse>
           </section>
         )}
+        </>
+        )}
       </div>
     </RowEnvContext.Provider>
+  );
+}
+
+type Tab = "projects" | "active";
+
+/** Segmented switch between project folders and active threads everywhere. */
+function Tabs({ tab, activeCount, onChange }: { tab: Tab; activeCount: number; onChange(tab: Tab): void }) {
+  const item = (id: Tab, label: string, count?: number) => (
+    <button
+      type="button"
+      role="tab"
+      aria-selected={tab === id}
+      onClick={() => onChange(id)}
+      className={cx(
+        "flex h-6 [[data-touch]_&]:h-8 flex-1 items-center justify-center gap-1.5 rounded-[5px] text-xs font-medium outline-none transition-colors duration-150 focus-visible:ring-1 focus-visible:ring-ring",
+        tab === id
+          ? "bg-background text-sidebar-foreground shadow-sm"
+          : "text-muted-foreground hover:text-sidebar-foreground",
+      )}
+    >
+      {label}
+      {count !== undefined && count > 0 && (
+        <span className="rounded-full bg-[color-mix(in_oklch,var(--timur-working,var(--primary))_18%,transparent)] px-1.5 tabular-nums leading-4 text-sidebar-foreground">
+          {count}
+        </span>
+      )}
+    </button>
+  );
+  return (
+    <div role="tablist" className="sticky top-0 z-20 -mx-2 bg-sidebar px-2 pb-1 pt-2">
+      <div className="flex gap-0.5 rounded-md bg-sidebar-accent/60 p-0.5">
+      {item("projects", "Projects")}
+      {item("active", "Active", activeCount)}
+      </div>
+    </div>
   );
 }

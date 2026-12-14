@@ -44,7 +44,7 @@ interface ThreadRowsProps {
   indent?: boolean;
   dimmed?: boolean;
   /** Leading project icon, for rows outside their project's folder. */
-  icon?: { projectId: string; personal: boolean };
+  icon?: { projectId: string; name: string; personal: boolean };
 }
 
 const holds = (row: Row<T>, id: string | null) =>
@@ -62,7 +62,8 @@ function sameRows(a: ThreadRowsProps, b: ThreadRowsProps) {
     a.indent === b.indent &&
     a.dimmed === b.dimmed &&
     a.icon?.projectId === b.icon?.projectId &&
-    a.icon?.personal === b.icon?.personal
+    a.icon?.personal === b.icon?.personal &&
+    a.icon?.name === b.icon?.name
   );
 }
 
@@ -84,7 +85,7 @@ export const ThreadRows = memo(function ThreadRows({ row, activeThreadId, indent
         hiddenChildren={childrenOpen ? [] : row.children}
         indent={indent}
         dimmed={dimmed}
-        leading={icon && <ProjectIcon projectId={icon.projectId} personal={icon.personal} />}
+        leading={icon && <ProjectIcon projectId={icon.projectId} name={icon.name} personal={icon.personal} />}
         childrenOpen={childrenOpen}
         onToggleChildren={() => setChildrenOpen((v) => !v)}
       />
@@ -229,7 +230,7 @@ function ThreadCard({
       <div
         data-active={active || undefined}
         style={workingStyle(providerTint(provider))}
-        className={cx(rowClass(active, dimmed, tone), "py-2 pr-2 [[data-touch]_&]:py-2.5", indent ? "pl-[34px]" : "pl-2")}
+        className={cx(rowClass(active, dimmed, tone), "py-2 pr-2 [[data-touch]_&]:py-2.5", indent ? "pl-[34px]" : leading ? "pl-3.5" : "pl-2")}
       >
         {anchor}
         <ToneBar tone={active ? null : tone} />

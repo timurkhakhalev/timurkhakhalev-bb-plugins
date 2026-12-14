@@ -72,6 +72,8 @@ interface UiState {
   pinnedOpen: boolean;
   projectsOpen: boolean;
   hiddenOpen: boolean;
+  /** Which tab the list shows: projects | active. */
+  tab: string;
 }
 
 function readUi(): UiState {
@@ -81,6 +83,7 @@ function readUi(): UiState {
     pinnedOpen: true,
     projectsOpen: true,
     hiddenOpen: false,
+    tab: "projects",
   };
   try {
     const raw = JSON.parse(localStorage.getItem(UI_KEY) ?? "null");

@@ -122,7 +122,7 @@ export function FolderBlock({
           aria-label={`${project.name}, ${open ? "collapse" : "expand"}`}
         />
         <span className="pointer-events-none flex shrink-0 items-center">
-          <ProjectIcon projectId={project.id} open={open} personal={project.isPersonal} />
+          <ProjectIcon projectId={project.id} name={project.name} personal={project.isPersonal} />
         </span>
         <ToneBar tone={tone} />
         <span className={cx("pointer-events-none min-w-0 flex-1 truncate", loud && "font-semibold")}>{project.name}</span>

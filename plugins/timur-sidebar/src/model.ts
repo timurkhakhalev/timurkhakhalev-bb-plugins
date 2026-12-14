@@ -17,6 +17,8 @@ export interface ThreadLike {
   createdAt: number;
   latestAttentionAt: number;
   experimental_statusChangedAt: number;
+  /** Live work counts; background jobs keep a thread active after its turn ends. */
+  activity?: { workflows: number; backgroundAgents: number; backgroundCommands: number };
 }
 
 export interface ProjectLike {
@@ -59,7 +61,7 @@ export function activityOf(t: ThreadLike): number {
 }
 
 function needsEye(t: ThreadLike): boolean {
-  return BUSY.has(t.status) || t.isUnread || t.hasPendingInteraction || t.queuedWork !== "none";
+  return t.isUnread || isThreadActive(t);
 }
 
 /** Whether a row belongs on the Hidden shelf. */
@@ -160,4 +162,18 @@ export function relativeAge(from: number, now: number): string {
   const mo = Math.round(d / 30);
   if (mo < 12) return `${mo}mo`;
   return `${Math.round(d / 365)}y`;
+}
+
+/** Whether a thread is doing something now: running, background jobs, waiting on you, or queued work. */
+export function isThreadActive(t: ThreadLike): boolean {
+  const a = t.activity;
+  const background = !!a && a.workflows + a.backgroundAgents + a.backgroundCommands > 0;
+  return BUSY.has(t.status) || background || t.hasPendingInteraction || t.queuedWork !== "none";
+}
+
+/** Live active threads across every project, sub-threads included, newest first. */
+export function activeThreads<T extends ThreadLike>(threads: readonly T[]): T[] {
+  return threads
+    .filter((t) => !t.isHidden && !t.isArchived && isThreadActive(t))
+    .sort((a, b) => b.createdAt - a.createdAt);
 }

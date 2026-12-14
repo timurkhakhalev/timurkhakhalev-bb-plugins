@@ -9,8 +9,47 @@ const failed = new Map<string, number>();
 const MISSING_RETRY = 60 * 60_000;
 const ERROR_RETRY = 60_000;
 
-/** The project's own icon, or a folder (open or closed) when it has none. */
-export function ProjectIcon({ projectId, open, personal }: { projectId: string; open?: boolean; personal?: boolean }) {
+/** Leading words many project names share; skipped so bb-plugins reads as P. */
+const GENERIC_WORDS = new Set(["bb", "plugin", "plugins", "the", "my"]);
+
+/** The one letter that stands for a project without an icon. */
+export function monogramLetter(name: string): string {
+  const base = name.trim().replace(/^@[^/]+\//u, "").split("/").at(-1) ?? "";
+  const words = base
+    .replace(/(\p{Ll})(\p{Lu})/gu, "$1 $2")
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter(Boolean);
+  const word = words.find((w, i) => i === words.length - 1 || !GENERIC_WORDS.has(w.toLowerCase())) ?? "";
+  return word ? [...word][0]!.toLocaleUpperCase() : "#";
+}
+
+/** A stable hue per project name (FNV-1a), the same on every device. */
+export function monogramHue(name: string): number {
+  let hash = 0x811c9dc5;
+  for (const char of name.trim().toLocaleLowerCase()) {
+    hash ^= char.codePointAt(0)!;
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return ((hash >>> 0) % 12) * 30 + 15;
+}
+
+function Monogram({ name }: { name: string }) {
+  const hue = monogramHue(name);
+  return (
+    <span
+      aria-hidden
+      data-letter={monogramLetter(name)}
+      style={{
+        backgroundColor: `color-mix(in oklch, oklch(0.65 0.15 ${hue}) 28%, transparent)`,
+        color: `oklch(0.66 0.15 ${hue})`,
+      }}
+      className="flex size-4 shrink-0 items-center justify-center rounded-[3px] text-[9px] font-semibold leading-none before:content-[attr(data-letter)]"
+    />
+  );
+}
+
+/** The project's own icon, or a letter tile when it has none. */
+export function ProjectIcon({ projectId, name, personal }: { projectId: string; name: string; personal?: boolean }) {
   const [, rerender] = useState(0);
   const retryAt = failed.get(projectId);
   const waiting = retryAt !== undefined && retryAt > Date.now();
@@ -20,13 +59,10 @@ export function ProjectIcon({ projectId, open, personal }: { projectId: string; 
     return () => clearTimeout(timer);
   }, [waiting, retryAt]);
 
-  const fallback = (
-    <Icon
-      name={personal ? "MessageSquare" : open ? "FolderOpen" : "Folder"}
-      fallback="Folder"
-      className="size-4 shrink-0 text-muted-foreground"
-      aria-hidden
-    />
+  const fallback = personal ? (
+    <Icon name="MessageSquare" fallback="Folder" className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+  ) : (
+    <Monogram name={name} />
   );
   if (personal || waiting) return fallback;
   const src = projectIconUrl(projectId, 0);
