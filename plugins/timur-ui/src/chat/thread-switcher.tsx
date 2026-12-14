@@ -10,12 +10,16 @@
 // drops threads that were archived, deleted, or not opened for `maxAgeHours`.
 //
 // Each row: project icon, title, project name, model · reasoning level, last activity.
+// Status reads like timur-sidebar's rows: a tint and left bar for a question, a
+// failure, an unread result or a running thread (in its provider's colour), and the
+// same dithered swirl loader while it works.
 // Models come from `threads.defaultExecutionOptions` (the thread's next-turn model)
 // and are named through `providers.models`; both are fetched when the list opens.
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type MouseEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import {
   experimental_ProviderIcon as ProviderIcon,
   experimental_ThreadStatusGlyph as ThreadStatusGlyph,
+  experimental_resolveThreadStatus as resolveThreadStatus,
   experimental_useCommandShortcut as useCommandShortcut,
   experimental_useProviders as useProviders,
   experimental_useSidebarThreads as useSidebarThreads,
@@ -23,9 +27,13 @@ import {
   useBbNavigate,
   useSdk,
   useSettings,
+  useSidebarThreadDraft,
+  useSidebarThreadRowStatus,
   type PluginCommandRegistration,
   type PluginSidebarThread,
+  type PluginThreadStatus,
 } from "@get-bb/plugin-sdk/app";
+import { LOADER_CLASS, installLoaderStyle } from "./loader";
 import {
   clampMaxAgeHours,
   clampSize,
@@ -397,12 +405,18 @@ function Row(props: {
 }) {
   const { thread, selected, isCurrent, projectName, model, provider } = props;
   const activityAt = lastActivityAt(thread);
+  const { hasUnsubmittedDraft } = useSidebarThreadDraft(thread.id);
+  const rowStatus = useSidebarThreadRowStatus(thread.id);
+  const status = resolveThreadStatus({ thread, hiddenThreads: [], hasUnsubmittedDraft, rowStatus });
+  const tone = toneOf(status, thread.isUnread);
   return (
     // A div, not a button: the row holds the × button.
     <div
       role="option"
       aria-selected={selected}
       className="tui-switcher-row"
+      data-tone={tone ?? undefined}
+      style={workingStyle(providerTint(provider))}
       onMouseMove={props.onHover}
       onClick={props.onOpen}
       onContextMenu={(event) => {
@@ -430,7 +444,7 @@ function Row(props: {
         {formatAge(activityAt, Date.now())}
       </time>
       <span className="tui-switcher-glyph">
-        <ThreadStatusGlyph indicator={thread.indicator} size="compact" />
+        <StatusMark status={status} />
       </span>
       <span className="tui-switcher-actions">
         {isCurrent ? null : (
@@ -499,4 +513,62 @@ function ProjectIcon({ projectId, name }: { projectId: string; name: string }) {
     );
   }
   return <img className="tui-switcher-project-icon" src={projectIconUrl(projectId)} alt="" onError={() => setFailed(true)} />;
+}
+
+// ---- status, as timur-sidebar draws it (src/ui.tsx there) ----
+
+type Tone = "question" | "error" | "unread" | "working" | null;
+
+function toneOf(status: PluginThreadStatus, unread: boolean): Tone {
+  if (status.indicator === "waiting-for-input") return "question";
+  if (status.indicator === "unread-error" || status.indicator === "queued-failed") return "error";
+  if (unread) return "unread";
+  if (status.isWorking) return "working";
+  return null;
+}
+
+/** A coloured swirl while working, a pulsing "?" when the agent waits for an answer, else bb's glyph. */
+function StatusMark({ status }: { status: PluginThreadStatus }) {
+  if (status.indicator === "waiting-for-input") {
+    return (
+      <span className="tui-switcher-ask" aria-label={status.label ?? undefined}>
+        ?
+      </span>
+    );
+  }
+  if (status.indicator === "runtime" && status.rowStatus === null) {
+    installLoaderStyle();
+    return <span aria-label={status.label ?? undefined} className={`${LOADER_CLASS} tui-switcher-loader`} />;
+  }
+  return (
+    <span className="tui-switcher-status" data-working={status.isWorking || undefined}>
+      <ThreadStatusGlyph indicator={status.indicator} rowStatus={status.rowStatus} hideIdleDraftLabel size="compact" />
+    </span>
+  );
+}
+
+type ProviderTint = { color: string; fill?: string };
+
+/** Logo colours for providers whose bb icon is monochrome, matched on the provider id. */
+const LOGO_TINTS: { match: RegExp; tint: ProviderTint }[] = [
+  {
+    match: /antigravity|(^|-)agy$/,
+    tint: { color: "#4285f4", fill: "conic-gradient(from 200deg, #4285f4, #34a853, #fbbc05, #ea4335, #4285f4)" },
+  },
+  {
+    match: /^codex$|(^|-)codex/,
+    tint: { color: "#5b5ff5", fill: "linear-gradient(135deg, #9db0ff 0%, #6a6cf8 50%, #3b35d8 100%)" },
+  },
+];
+
+function providerTint(provider: Provider | undefined): ProviderTint | null {
+  if (!provider) return null;
+  const tint = provider.strings?.iconTint;
+  if (tint) return { color: `light-dark(${tint.light}, ${tint.dark})` };
+  return LOGO_TINTS.find((t) => t.match.test(provider.id))?.tint ?? null;
+}
+
+function workingStyle(tint: ProviderTint | null): CSSProperties | undefined {
+  if (!tint) return undefined;
+  return { "--tui-working": tint.color, ...(tint.fill ? { "--tui-working-fill": tint.fill } : {}) } as CSSProperties;
 }

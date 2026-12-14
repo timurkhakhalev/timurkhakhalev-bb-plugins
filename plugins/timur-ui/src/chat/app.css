@@ -965,6 +965,79 @@
   background: var(--bui-hover);
   color: var(--bui-ink);
 }
+/* Status tones, as timur-sidebar's rows: a tint plus a bar on the left edge.
+   Selected rows keep the tint a little stronger instead of the plain hover fill. */
+.tui-switcher-row[data-tone] {
+  position: relative;
+  --tui-tone-mix: 10%;
+  background: color-mix(in oklch, var(--tui-tone) var(--tui-tone-mix), transparent);
+}
+.tui-switcher-row[data-tone][aria-selected="true"] {
+  --tui-tone-mix: 18%;
+}
+.tui-switcher-row[data-tone]::before {
+  content: "";
+  position: absolute;
+  inset-block: 10px;
+  left: 3px;
+  width: 3px;
+  border-radius: 999px;
+  background: var(--tui-tone);
+  pointer-events: none;
+}
+.tui-switcher-row[data-tone="question"] { --tui-tone: var(--attention, var(--warning)); --tui-tone-mix: 14%; }
+.tui-switcher-row[data-tone="question"][aria-selected="true"] { --tui-tone-mix: 22%; }
+.tui-switcher-row[data-tone="error"] { --tui-tone: var(--destructive); }
+.tui-switcher-row[data-tone="unread"] { --tui-tone: var(--success); }
+.tui-switcher-row[data-tone="working"] { --tui-tone: var(--tui-working, var(--primary)); --tui-tone-mix: 7%; }
+.tui-switcher-row[data-tone="working"][aria-selected="true"] { --tui-tone-mix: 14%; }
+.tui-switcher-row[data-tone="working"]::before {
+  animation: tui-switcher-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+@keyframes tui-switcher-pulse { 50% { opacity: 0.5; } }
+@keyframes tui-switcher-ping { 75%, 100% { transform: scale(2); opacity: 0; } }
+.tui-switcher-ask {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  background: var(--attention, var(--warning));
+  color: var(--background);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  isolation: isolate;
+}
+.tui-switcher-ask::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: inherit;
+  opacity: 0.5;
+  animation: tui-switcher-ping 1.6s cubic-bezier(0, 0, 0.2, 1) infinite;
+  z-index: -1;
+}
+.tui-switcher-loader {
+  width: 18px;
+  height: 18px;
+}
+.tui-switcher-status {
+  display: inline-flex;
+  align-items: center;
+}
+.tui-switcher-status[data-working] {
+  color: var(--tui-working, var(--primary));
+}
+@media (prefers-reduced-motion: reduce) {
+  .tui-switcher-row[data-tone="working"]::before,
+  .tui-switcher-ask::before {
+    animation: none;
+  }
+}
 .tui-switcher-lead {
   display: inline-flex;
   align-items: center;
@@ -1052,8 +1125,9 @@
 }
 .tui-switcher-glyph {
   display: inline-flex;
+  align-items: center;
   justify-content: center;
-  width: 14px;
+  width: 18px;
   flex-shrink: 0;
 }
 .tui-switcher-actions {

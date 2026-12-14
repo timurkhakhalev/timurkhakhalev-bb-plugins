@@ -18,7 +18,8 @@
     "src",
     "skills",
     "README.md",
-    "LICENSE-beautiful-chat"
+    "LICENSE-beautiful-chat",
+    "THIRD_PARTY_NOTICES.md"
   ],
   "scripts": {
     "build": "bb plugin build",
