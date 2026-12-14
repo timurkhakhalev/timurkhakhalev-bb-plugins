@@ -6,6 +6,9 @@
 // composer included, off a blank strip, like a web page.
 //   - Every scroll container keeps its overscroll to itself (contain), so a
 //     list at its end bounces alone instead of handing the pull to the page.
+//     Except inside the timeline: a code block or subagent box there must hand
+//     the scroll on to the conversation at its end, or the chat gets stuck
+//     whenever the pointer or finger is over one.
 //     The conversation doesn't bounce at all (none): the composer lives
 //     inside it, and a bouncing composer is the most web-like thing there is.
 //   - A drag over something that can't scroll that way is cancelled, so the
@@ -33,11 +36,11 @@ function hasScroller(target: EventTarget | null, axis: "x" | "y"): boolean {
 export function installNoBounce(): () => void {
   const style = document.createElement("style");
   style.id = STYLE_ID;
-  // Root and every scroller: no chaining, no page-level bounce.
+  // Root and every scroller outside the timeline: no chaining, no page-level bounce.
   // The conversation gets none: bb's composer sits sticky inside it, so its
   // bounce would drag the composer up off a blank strip.
   style.textContent =
-    "html, body { overscroll-behavior: none; } * { overscroll-behavior: contain; } [data-page-scroll-viewport] { overscroll-behavior: none; }";
+    "html, body { overscroll-behavior: none; } *:not([data-timeline-row-list] *) { overscroll-behavior: contain; } [data-page-scroll-viewport] { overscroll-behavior: none; }";
   document.head.appendChild(style);
 
   let start: { x: number; y: number; target: EventTarget | null; decided: boolean } | null = null;
