@@ -18,6 +18,7 @@ import { mountPhaseSync } from "./chat/phase-sync";
 import { mountPerfMarkers } from "./chat/perf-markers";
 import { mountSmoothTimeline } from "./chat/smooth-timeline";
 import { mountFileOpenMenu } from "./chat/file-open-menu";
+import { mountPaletteMeta } from "./chat/palette-meta";
 import { ChangedFiles } from "./chat/changed-files";
 import { RunStrip } from "./chat/run-strip";
 import { ThreadSwitcher, THREAD_SWITCHER_COMMANDS } from "./chat/thread-switcher";
@@ -74,6 +75,10 @@ function SettingsBridge() {
   // File-link menu: Reveal in Finder on top, app icons in "Open in".
   const fileMenu = !isLoading && values.fileOpenMenu !== false;
   useEffect(() => (fileMenu ? mountFileOpenMenu() : undefined), [fileMenu]);
+
+  // Search palette: project and age under rows that show a message excerpt.
+  const paletteMeta = !isLoading && values.paletteMeta !== false;
+  useEffect(() => (paletteMeta ? mountPaletteMeta() : undefined), [paletteMeta]);
 
   return null;
 }

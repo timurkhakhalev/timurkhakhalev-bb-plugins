@@ -157,6 +157,12 @@ export default async function plugin(bb: BbPluginApi) {
       description: "In the right-click menu of a file link, Reveal in Finder sits on the menu itself instead of under Open in, and every app in Open in shows its icon.",
       default: true,
     },
+    paletteMeta: {
+      type: "boolean",
+      label: "Project and age in search",
+      description: "In the thread search palette, rows that match inside a message show the project and last activity under the excerpt.",
+      default: true,
+    },
     threadSwitcher: {
       type: "boolean",
       label: "Thread switcher",
