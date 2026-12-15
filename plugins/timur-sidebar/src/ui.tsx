@@ -44,6 +44,14 @@ export const TONE_BG: Record<Exclude<Tone, null>, string> = {
     "bg-[color-mix(in_oklch,var(--timur-working,var(--primary))_7%,transparent)] [@media(hover:hover)]:hover:bg-[color-mix(in_oklch,var(--timur-working,var(--primary))_13%,transparent)]",
 };
 
+/** The selected row keeps its tone: mixed over the selection colour, a step louder than TONE_BG. */
+export const TONE_ACTIVE_BG: Record<Exclude<Tone, null>, string> = {
+  question: "bg-[color-mix(in_oklch,var(--attention,var(--warning))_22%,var(--sidebar-accent))]",
+  error: "bg-[color-mix(in_oklch,var(--destructive)_20%,var(--sidebar-accent))]",
+  unread: "bg-[color-mix(in_oklch,var(--success)_20%,var(--sidebar-accent))]",
+  working: "bg-[color-mix(in_oklch,var(--timur-working,var(--primary))_16%,var(--sidebar-accent))]",
+};
+
 const TONE_BAR: Record<Exclude<Tone, null>, string> = {
   question: "bg-[var(--attention,var(--warning))]",
   error: "bg-[var(--destructive)]",

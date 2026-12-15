@@ -18,7 +18,7 @@ import {
 import { useNow } from "./clock";
 import { activityOf, relativeAge, type Row } from "./model";
 import { ProjectIcon } from "./ProjectIcon";
-import { FADE, ROW, TONE_BG, Collapse, StatusMark, ToneBar, cx, providerTint, toneOf, workingStyle, type Tone } from "./ui";
+import { FADE, ROW, TONE_ACTIVE_BG, TONE_BG, Collapse, StatusMark, ToneBar, cx, providerTint, toneOf, workingStyle, type Tone } from "./ui";
 
 type T = PluginSidebarThread;
 export type Provider = ReturnType<typeof useProviders>["providers"][number];
@@ -129,7 +129,7 @@ const rowClass = (active: boolean, dimmed: boolean | undefined, tone: Tone) =>
     "group/row relative select-none rounded-md [-webkit-touch-callout:none] active:bg-sidebar-accent",
     FADE,
     active
-      ? "bg-sidebar-accent text-sidebar-accent-foreground"
+      ? cx("text-sidebar-accent-foreground", tone ? TONE_ACTIVE_BG[tone] : "bg-sidebar-accent")
       : cx("text-sidebar-foreground", tone ? TONE_BG[tone] : "[@media(hover:hover)]:hover:bg-sidebar-accent"),
     dimmed && !active && !tone && "opacity-60 hover:opacity-100",
   );
@@ -233,7 +233,7 @@ function ThreadCard({
         className={cx(rowClass(active, dimmed, tone), "py-2 pr-2 [[data-touch]_&]:py-2.5", indent ? "pl-[34px]" : leading ? "pl-3.5" : "pl-2")}
       >
         {anchor}
-        <ToneBar tone={active ? null : tone} />
+        <ToneBar tone={tone} />
         <div className="flex h-5 [[data-touch]_&]:h-6 items-center gap-2">
           {leading && <span className="pointer-events-none flex shrink-0 items-center">{leading}</span>}
           <span className={cx("pointer-events-none min-w-0 flex-1 truncate leading-5", thread.isUnread && "font-semibold")}>
@@ -310,7 +310,7 @@ function ChildRow({ thread, active, dimmed }: { thread: T; active: boolean; dimm
         className={cx(rowClass(active, dimmed, tone), "flex items-center gap-2.5 pl-2.5 pr-2", ROW)}
       >
         {anchor}
-        <ToneBar tone={active ? null : tone} />
+        <ToneBar tone={tone} />
         <span className="pointer-events-none flex shrink-0 items-center">
           <Disc id={thread.id} />
         </span>
