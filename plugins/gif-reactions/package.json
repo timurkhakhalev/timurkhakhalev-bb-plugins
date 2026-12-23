@@ -1,6 +1,6 @@
 {
   "name": "bb-plugin-gif-reactions",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "React to your agent with a GIF: search KLIPY, save your own, and watch them loop in the chat.",
   "type": "module",
   "keywords": [
@@ -33,7 +33,7 @@
     "name": "GIF Reactions",
     "description": "React to your agent with a GIF: search KLIPY, save your own, and watch them loop in the chat.",
     "branding": {
-      "icon": "Play"
+      "icon": "./icon.svg"
     },
     "server": "./server.ts",
     "app": "./app.tsx",
